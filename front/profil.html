@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prijava i registracija — 40. Beogradski maraton 2027</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="w flex nav-in">
+      <a href="index.html" class="logo"><span class="logo-box">40</span><div><strong>BEOGRADSKI MARATON</strong><small>17–18. APRIL 2027.</small></div></a>
+      <div class="nav-links">
+        <a href="index.html">POČETNA</a>
+        <a href="index.html#trke">TRKE</a>
+        <a href="index.html#program">PROGRAM</a>
+        <a href="index.html#informacije">INFORMACIJE</a>
+        <a href="prijava.html" class="btn btn-red">PRIJAVI SE</a>
+        <a href="#" class="profil">?</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-tabs" id="tabs">
+        <button type="button" class="tab active" onclick="sw(0)">LOG IN</button>
+        <button type="button" class="tab" onclick="sw(1)">SIGN UP</button>
+      </div>
+
+      <form id="f0" class="auth-form" onsubmit="saljiKod(event, 0)">
+        <span class="eye">— TRKAČKI NALOG</span>
+        <h2>PRIJAVA</h2>
+        <div><label>EMAIL ADRESA</label><input id="l-mail" type="email" placeholder="ime@primer.rs" required></div>
+        <div><label>LOZINKA</label><input id="l-pass" type="password" placeholder="••••••••" required></div>
+        <button id="btn0" class="btn btn-red full-btn">POŠALJI KOD NA EMAIL →</button>
+      </form>
+
+      <form id="f1" class="auth-form hide" onsubmit="saljiKod(event, 1)">
+        <span class="eye">— NOVI NALOG</span>
+        <h2>REGISTRACIJA</h2>
+        <div class="f-row"><div><label>IME</label><input id="r-ime" required></div><div><label>PREZIME</label><input id="r-prez" required></div></div>
+        <div><label>EMAIL ADRESA</label><input id="r-mail" type="email" placeholder="ime@primer.rs" required></div>
+        <div><label>LOZINKA</label><input id="r-pass" type="password" minlength="6" placeholder="Minimum 6 karaktera" required></div>
+        <button id="btn1" class="btn btn-red full-btn">REGISTRUJ SE I VERIFIKUJ →</button>
+      </form>
+
+      <form id="f2" class="auth-form hide" onsubmit="potvrdiKod(event)">
+        <span class="eye">— BEZBEDNOSNA PROVERA</span>
+        <h2>VERIFIKUJ EMAIL</h2>
+        <p class="desc" id="v-info"></p>
+        <div><label>6-CIFRENI KOD SA EMAILA</label><input id="v-kod" maxlength="6" placeholder="123456" style="letter-spacing:0.3em;font-weight:800;text-align:center" required></div>
+        <button class="btn btn-red full-btn">POTVRDI I ULOGUJ SE →</button>
+        <button type="button" class="btn btn-lout full-btn" onclick="location.reload()">NAZAD</button>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="w flex ft-bot"><span>© 2026 BEOGRADSKI MARATON. SVA PRAVA ZADRŽANA.</span><span>ORGANIZATOR: BEOGRADSKI MARATON D.O.O.</span></div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script>
+    if (localStorage.getItem("ulogovanKorisnik")) location.href = "nalog.html";
+    let genKod = "", cekanje = null;
+
+    const EMAILJS = {
+      service_id: "service_pnnnlrp",
+      template_id: "template_5qp9f75",
+      user_id: "lswCQJ8BEddcj5cuF"
+    };
+
+    function sw(n) {
+      f0.classList.toggle("hide", n === 1);
+      f1.classList.toggle("hide", n === 0);
+      document.querySelectorAll(".tab").forEach((b, i) => b.classList.toggle("active", i === n));
+    }
+
+    async function saljiKod(e, reg) {
+      e.preventDefault();
+      const baza = JSON.parse(localStorage.getItem("nalogBaza") || "{}");
+      const mail = (reg ? document.getElementById("r-mail") : document.getElementById("l-mail")).value.trim().toLowerCase();
+      const pass = (reg ? document.getElementById("r-pass") : document.getElementById("l-pass")).value;
+      const btn = document.getElementById(reg ? "btn1" : "btn0");
+
+      if (reg) {
+        const ime = `${document.getElementById("r-ime").value.trim()} ${document.getElementById("r-prez").value.trim()}`;
+        cekanje = { ime, mail, pass, nov: true };
+      } else {
+        if (!baza[mail] || baza[mail].pass !== pass) return alert("Pogrešan email ili lozinka.");
+        cekanje = { ime: baza[mail].ime, mail, pass };
+      }
+
+      genKod = String(Math.floor(100000 + Math.random() * 900000));
+      btn.disabled = true;
+      btn.textContent = "SLANJE KODA...";
+
+      try {
+        const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            service_id: EMAILJS.service_id,
+            template_id: EMAILJS.template_id,
+            user_id: EMAILJS.user_id,
+            template_params: { email: mail, to_name: cekanje.ime, passcode: genKod }
+          })
+        });
+        if (!res.ok) throw new Error(await res.text());
+
+        tabs.classList.add("hide");
+        f0.classList.add("hide");
+        f1.classList.add("hide");
+        f2.classList.remove("hide");
+        document.getElementById("v-info").innerHTML = `6-cifreni kod je poslat na <b>${mail}</b>. Proveri Inbox ili Spam.`;
+      } catch (err) {
+        alert("Greška pri slanju emaila: " + err.message);
+        btn.disabled = false;
+        btn.textContent = reg ? "REGISTRUJ SE I VERIFIKUJ →" : "POŠALJI KOD NA EMAIL →";
+      }
+    }
+
+    function potvrdiKod(e) {
+      e.preventDefault();
+      if (document.getElementById("v-kod").value.trim() !== genKod) return alert("Pogrešan verifikacioni kod!");
+      if (cekanje.nov) {
+        const baza = JSON.parse(localStorage.getItem("nalogBaza") || "{}");
+        baza[cekanje.mail] = { ime: cekanje.ime, pass: cekanje.pass };
+        localStorage.setItem("nalogBaza", JSON.stringify(baza));
+      }
+      ulogujKorisnika(cekanje.ime, cekanje.mail);
+      location.href = "nalog.html";
+    }
+  </script>
+</body>
+</html>

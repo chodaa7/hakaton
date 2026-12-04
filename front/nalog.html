@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Moj nalog — 40. Beogradski maraton 2027</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="w flex nav-in">
+      <a href="index.html" class="logo"><span class="logo-box">40</span><div><strong>BEOGRADSKI MARATON</strong><small>17–18. APRIL 2027.</small></div></a>
+      <div class="nav-links">
+        <a href="index.html">POČETNA</a>
+        <a href="index.html#trke">TRKE</a>
+        <a href="index.html#program">PROGRAM</a>
+        <a href="index.html#informacije">INFORMACIJE</a>
+        <a href="#" class="profil">?</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="sub-hero">
+    <div class="w">
+      <span class="eye">— VERIFIKOVAN TRKAČ • 40. IZDANJE</span>
+      <h1 id="n-ime">TRKAČ</h1>
+      <p class="hero-lead" id="n-mail"></p>
+    </div>
+  </header>
+
+  <main class="sec-gray">
+    <div class="w grid-split">
+      <div class="side-box">
+        <span class="side-eye">PODACI NALOGA</span>
+        <div class="p-row"><small>IME I PREZIME</small><strong id="d-ime"></strong></div>
+        <div class="p-row"><small>EMAIL (VERIFIKOVAN)</small><strong id="d-mail"></strong></div>
+        <div class="p-row"><small>STATUS NALOGA</small><strong>Verifikovan</strong></div>
+        <button type="button" class="btn btn-lout full-btn mt-16" style="border-color:#dc2626;color:#dc2626" onclick="obrisiNalog()">OBRIŠI NALOG</button>
+      </div>
+
+      <div class="side-box" id="trka-kartica">
+        <div class="flex mb-16"><span class="side-eye m0">MOJE TRKE (2027)</span><span class="badge white hide" id="st-badge">SPREMNO</span></div>
+
+        <div id="nema-prijave">
+          <p class="sub-dark m0" style="margin-bottom:18px">Još uvek nisi prijavljen ni na jednu trku za 40. Beogradski maraton.</p>
+          <a href="prijava.html" class="btn btn-red">IZABERI DISTANCU I PRIJAVI SE →</a>
+        </div>
+
+        <div id="ima-prijava" class="hide">
+          <div class="race-box">
+            <div class="flex">
+              <div><small class="red fw8" id="t-start"></small><h3 id="t-naziv"></h3></div>
+              <div class="bib"><small>STARTNI BROJ</small><strong id="t-broj"></strong></div>
+            </div>
+            <div class="stats grid-3 mt-16">
+              <div><small>STARTNA ZONA</small><strong class="sm-st" id="t-zona"></strong></div>
+              <div><small>MAJICA</small><strong class="sm-st" id="t-majica"></strong></div>
+              <div><small>PREUZIMANJE</small><strong class="sm-st">HALA 4 (EXPO)</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="w flex ft-bot"><span>© 2026 BEOGRADSKI MARATON. SVA PRAVA ZADRŽANA.</span><span>ORGANIZATOR: BEOGRADSKI MARATON D.O.O.</span></div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script>
+    const ime = localStorage.getItem("ulogovanKorisnik");
+    const mail = localStorage.getItem("aktivanEmail") || "";
+    if (!ime) location.href = "profil.html";
+
+    document.getElementById("n-ime").textContent = ime.toUpperCase();
+    document.getElementById("d-ime").textContent = ime;
+    document.getElementById("n-mail").textContent = document.getElementById("d-mail").textContent = mail;
+
+    const prijava = JSON.parse(localStorage.getItem("prijavaTrka_" + mail) || "null");
+    if (prijava) {
+      document.getElementById("nema-prijave").classList.add("hide");
+      document.getElementById("ima-prijava").classList.remove("hide");
+      document.getElementById("st-badge").classList.remove("hide");
+      document.getElementById("t-start").textContent = prijava.start;
+      document.getElementById("t-naziv").textContent = prijava.naziv;
+      document.getElementById("t-broj").textContent = prijava.broj;
+      document.getElementById("t-zona").textContent = prijava.zona;
+      document.getElementById("t-majica").textContent = prijava.majica;
+    }
+
+    function obrisiNalog() {
+      if (!confirm("Da li si siguran da želiš trajno da obrišeš nalog?")) return;
+      const baza = JSON.parse(localStorage.getItem("nalogBaza") || "{}");
+      delete baza[mail];
+      localStorage.setItem("nalogBaza", JSON.stringify(baza));
+      localStorage.removeItem("prijavaTrka_" + mail);
+      izlogujKorisnika();
+      location.href = "profil.html";
+    }
+  </script>
+</body>
+</html>
