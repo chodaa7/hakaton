@@ -10,7 +10,17 @@ class User(Base):
     ime: Mapped[str] = mapped_column(String(100))  # ime i prezime, vidi se samo u nalogu
     email: Mapped[str] = mapped_column(String(100), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    verifikovan: Mapped[bool] = mapped_column(default=False)   # potvrdio email kodom
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+class Kod(Base):
+    """Verifikacioni kod poslat na email. Čuva se samo heš; jedan aktivan kod po korisniku."""
+    __tablename__ = "kodovi"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    kod_hash: Mapped[str] = mapped_column(String(64))
+    pokusaji: Mapped[int] = mapped_column(default=0)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    istice: Mapped[datetime]
 
 class Sesija(Base):
     """Token za prijavu. Čuva se samo sha256 heš tokena, ne sam token."""

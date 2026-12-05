@@ -11,7 +11,7 @@ class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9._-]+$")
     ime: str = Field(min_length=2, max_length=100)
     email: str = Field(max_length=100, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    password: str = Field(min_length=6, max_length=200)
+    password: str = Field(min_length=8, max_length=200)
 
     @field_validator("email")
     @classmethod
@@ -19,8 +19,19 @@ class UserCreate(BaseModel):
         return v.strip().lower()
 
 class Login(BaseModel):
+    email: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+class EmailIn(BaseModel):
+    email: str = Field(max_length=100)
+
+class Potvrda(BaseModel):
+    email: str = Field(max_length=100)
+    kod: str = Field(pattern=r"^\s*\d{6}\s*$")
+
+class KodPoslat(BaseModel):
+    """Odgovor na prijavu/registraciju: kod je poslat, token stiže tek posle /auth/potvrdi."""
     email: str
-    password: str
 
 class UserOut(Out):
     """Javni podaci: vide ih svi na forumu."""
@@ -43,17 +54,19 @@ class BoardOut(Out):
     kind: str
     children: list["BoardOut"] = []
 
+MAX_TEMA, MAX_KOMENTAR = 10_000, 2_000
+
 class PostCreate(BaseModel):
     title: str = Field(min_length=3, max_length=150)
-    body: str = Field(min_length=1)
+    body: str = Field(min_length=1, max_length=MAX_TEMA)
     board_id: int
 
 class PostUpdate(BaseModel):
     title: str = Field(min_length=3, max_length=150)
-    body: str = Field(min_length=1)
+    body: str = Field(min_length=1, max_length=MAX_TEMA)
 
 class CommentCreate(BaseModel):
-    body: str = Field(min_length=1)
+    body: str = Field(min_length=1, max_length=MAX_KOMENTAR)
 
 class CommentOut(Out):
     id: int
