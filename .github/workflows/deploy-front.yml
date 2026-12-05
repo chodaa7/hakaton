@@ -1,0 +1,44 @@
+# Na svaki push na main koji menja front/ šalje folder front/ na Loopia hosting preko FTP-a.
+# Potrebne tajne (Settings → Secrets and variables → Actions → Secrets):
+#   FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
+# Opcione promenljive (ista stranica → Variables):
+#   FTP_DIR       folder na serveru, podrazumevano bgmaratonforum.online/public_html/
+#   FTP_PROTOCOL  ftps ili ftp, podrazumevano ftps
+
+name: Objava frontenda na Loopiu
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "front/**"
+      - ".github/workflows/deploy-front.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-front
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      IMA_TAJNE: ${{ secrets.FTP_SERVER != '' }}
+    steps:
+      - name: Provera tajni
+        if: env.IMA_TAJNE != 'true'
+        run: echo "::warning::FTP tajne nisu podešene, objava je preskočena. Dodaj FTP_SERVER, FTP_USERNAME i FTP_PASSWORD."
+
+      - uses: actions/checkout@v4
+        if: env.IMA_TAJNE == 'true'
+
+      - name: Slanje front/ na Loopiu
+        if: env.IMA_TAJNE == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          local-dir: ./front/
+          server-dir: ${{ vars.FTP_DIR || 'bgmaratonforum.online/public_html/' }}
