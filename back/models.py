@@ -39,7 +39,11 @@ class Post(Base):
     board_id: Mapped[int] = mapped_column(ForeignKey("boards.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     author: Mapped["User"] = relationship()
-    comments: Mapped[list["Comment"]] = relationship(cascade="all, delete")
+    comments: Mapped[list["Comment"]] = relationship(cascade="all, delete", order_by="Comment.created_at")
+
+    @property
+    def broj_komentara(self) -> int:
+        return len(self.comments)
 
 class Comment(Base):
     __tablename__ = "comments"
@@ -73,3 +77,17 @@ class Anketa(Base):
     @property
     def opstina(self) -> str:
         return self.board.name
+
+class Zahtev(Base):
+    """Zahtev za zajednički trening. Kad ga primalac prihvati, oboje vide kontakte iz svojih anketa."""
+    __tablename__ = "zahtevi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    posiljalac_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    primalac_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    anketa_id: Mapped[int | None] = mapped_column(ForeignKey("ankete.id", ondelete="SET NULL"))
+    poruka: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="ceka")  # ceka | prihvacen | odbijen
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    odgovoreno_at: Mapped[datetime | None]
+    posiljalac: Mapped["User"] = relationship(foreign_keys=[posiljalac_id])
+    primalac: Mapped["User"] = relationship(foreign_keys=[primalac_id])

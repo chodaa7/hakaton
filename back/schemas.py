@@ -68,6 +68,7 @@ class PostOut(Out):
     created_at: datetime
     board_id: int
     author: UserOut
+    broj_komentara: int = 0
 
 class PostDetail(PostOut):
     comments: list[CommentOut]
@@ -129,3 +130,28 @@ class AnketaMoja(AnketaOut):
     kontakt_tip: str
     kontakt: str
     aktivna: bool
+
+# ---------- zahtevi za trening ----------
+class ZahtevIn(BaseModel):
+    anketa_id: int
+    poruka: str = Field(min_length=1, max_length=500)
+
+class Kontakt(BaseModel):
+    tip: str
+    vrednost: str
+
+class ZahtevOut(BaseModel):
+    id: int
+    smer: Literal["primljen", "poslat"]
+    status: Literal["ceka", "prihvacen", "odbijen", "bez_odgovora"]  # pošiljalac odbijen vidi kao "bez_odgovora"
+    poruka: str
+    created_at: datetime
+    odgovoreno_at: datetime | None
+    drugi: UserOut                    # druga osoba u zahtevu
+    anketa: AnketaOut | None          # njena anketa (javni podaci)
+    kontakt: Kontakt | None = None    # samo kad je zahtev prihvaćen
+
+class ZahteviOut(BaseModel):
+    primljeni: list[ZahtevOut]
+    poslati: list[ZahtevOut]
+    partneri: list[ZahtevOut]

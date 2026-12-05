@@ -36,12 +36,13 @@ async function odjaviSe() {
 
 // ---------- poziv backend-a ----------
 class ApiGreska extends Error {
-    constructor(poruka, status) { super(poruka); this.status = status; }
+    constructor(poruka, status, kod = null) { super(poruka); this.status = status; this.kod = kod; }
 }
 
 function porukaGreske(podaci, status) {
     const d = podaci?.detail;
     if (typeof d === "string") return d;
+    if (d?.poruka) return d.poruka;                            // {kod, poruka}
     if (Array.isArray(d) && d.length) {                         // 422: greška u podacima
         const g = d[0];
         const polje = g.loc?.[g.loc.length - 1];
@@ -70,7 +71,7 @@ async function api(putanja, { metod = "GET", telo } = {}) {
     const podaci = await r.json().catch(() => null);
     if (!r.ok) {
         if (r.status === 401 && token) izlogujKorisnika();     // token više ne važi
-        throw new ApiGreska(porukaGreske(podaci, r.status), r.status);
+        throw new ApiGreska(porukaGreske(podaci, r.status), r.status, podaci?.detail?.kod ?? null);
     }
     return podaci;
 }
@@ -101,6 +102,16 @@ function pre(datum) {
 
 const tempo = sek => `${Math.floor(sek / 60)}:${String(sek % 60).padStart(2, "0")}`;
 const linkOpstine = ime => `zajednica.html?opstina=${encodeURIComponent(ime)}`;
+const telo = tekst => esc(tekst).replace(/\n/g, "<br>");   // korisnički tekst sa novim redovima
+
+// Kontakt partnera → link koji ga otvara (Instagram, Telegram, poziv)
+const KONTAKT_TIP = { telefon: "Telefon", instagram: "Instagram", telegram: "Telegram" };
+function kontaktLink(k) {
+    const ime = k.vrednost.replace(/^@/, "");
+    return k.tip === "instagram" ? `https://instagram.com/${encodeURIComponent(ime)}`
+         : k.tip === "telegram" ? `https://t.me/${encodeURIComponent(ime)}`
+         : `tel:${k.vrednost.replace(/[^+0-9]/g, "")}`;
+}
 const ovaStrana = () => location.pathname.split("/").pop() + location.search + location.hash;
 
 const napraviInicijale = ime => {
@@ -138,8 +149,9 @@ function kartaAnkete(a, akcija = "") {
 }
 
 // ---------- prozor (modal) ----------
-// dugmad: [{ tekst, href?, klasa?, onClick? }]; vraća funkciju za zatvaranje
-function prozor({ eye = "", naslov, tekst, dugmad = [] }) {
+// dugmad: [{ tekst, href?, klasa?, onClick(zatvori, prozorEl)? }]; sadrzaj: dodatni HTML (npr. polje za poruku)
+// vraća funkciju za zatvaranje
+function prozor({ eye = "", naslov, tekst, sadrzaj = "", dugmad = [] }) {
     const bg = document.createElement("div");
     bg.className = "modal-bg";
     bg.innerHTML = `
@@ -148,6 +160,7 @@ function prozor({ eye = "", naslov, tekst, dugmad = [] }) {
           ${eye ? `<span class="eye">${esc(eye)}</span>` : ""}
           <h3 id="modal-naslov">${esc(naslov)}</h3>
           <p>${esc(tekst)}</p>
+          ${sadrzaj}
           <div class="btns"></div>
         </div>`;
     const zatvori = () => { bg.remove(); document.removeEventListener("keydown", naEsc); };
@@ -157,13 +170,13 @@ function prozor({ eye = "", naslov, tekst, dugmad = [] }) {
         el.className = "btn " + (d.klasa || "btn-red");
         el.textContent = d.tekst;
         if (d.href) el.href = d.href; else el.type = "button";
-        el.addEventListener("click", () => (d.onClick ? d.onClick(zatvori) : !d.href && zatvori()));
+        el.addEventListener("click", () => (d.onClick ? d.onClick(zatvori, bg) : !d.href && zatvori()));
         bg.querySelector(".btns").appendChild(el);
     }
     bg.addEventListener("click", e => { if (e.target === bg || e.target.closest(".modal-x")) zatvori(); });
     document.addEventListener("keydown", naEsc);
     document.body.appendChild(bg);
-    bg.querySelector(".btns > *")?.focus();
+    (bg.querySelector(".modal textarea, .modal input") || bg.querySelector(".btns > *"))?.focus();
     return zatvori;
 }
 
@@ -202,6 +215,7 @@ function napraviUserMeni() {
     meni.innerHTML = jeUlogovan()
         ? `<a href="nalog.html">Moj nalog</a>
            <a href="nalog.html#anketa">Moja anketa</a>
+           <a href="zajednica.html?odeljak=zahtevi">Moji zahtevi <b class="meni-br" id="meni-br"></b></a>
            <button type="button" id="temaTekstBtn" onclick="promeniTemu()"></button>
            <button type="button" onclick="odjaviSe()">Odjavi se</button>`
         : `<a href="profil.html">Prijava</a>
@@ -228,8 +242,23 @@ document.addEventListener("click", e => {
     idiNaPrijavu(link.getAttribute("href"), link.dataset.nalog === "registracija");
 });
 
+// Crveni brojač novih zahteva na krugu profila (i u meniju)
+async function osveziBrojacZahteva() {
+    if (!jeUlogovan()) return;
+    let n = 0;
+    try { n = (await api("/zahtevi/broj")).primljeni; } catch { return; }
+    const wrap = document.querySelector(".user-wrap");
+    wrap?.querySelector(".nav-br")?.remove();
+    if (n > 0 && wrap) {
+        wrap.insertAdjacentHTML("beforeend", `<a href="zajednica.html?odeljak=zahtevi" class="nav-br" title="Novi zahtevi za trening">${n}</a>`);
+    }
+    const mb = document.getElementById("meni-br");
+    if (mb) mb.textContent = n > 0 ? n : "";
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     napraviUserMeni();
     osveziProfilKrug();
     primeniTemu();
+    osveziBrojacZahteva();
 });

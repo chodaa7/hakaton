@@ -43,7 +43,7 @@ async function ucitajSaServera() {
 
     return {
         brojTema: teme.length,
-        teme: teme.slice(0, 3).map(t => ({ title: t.title, author: t.author.username, created_at: t.created_at })),
+        teme: teme.slice(0, 3).map(t => ({ id: t.id, title: t.title, author: t.author.username, created_at: t.created_at })),
         ankete: ankete.slice(0, 3),
         poOpstini,
     };
@@ -77,7 +77,7 @@ function prikazi(p) {
     $("br-tema").textContent = p.brojTema;
     $("br-tema-lbl").textContent = mnozina(p.brojTema, TEMA);
     $("lista-tema").innerHTML = p.teme.length
-        ? p.teme.map(t => `<a class="t-row" href="zajednica.html?odeljak=opsta"><strong>${esc(t.title)}</strong><small>${esc(t.author)} • ${pre(t.created_at)}</small></a>`).join("")
+        ? p.teme.map(t => `<a class="t-row" href="${t.id ? `zajednica.html?tema=${t.id}` : "zajednica.html?odeljak=opsta"}"><strong>${esc(t.title)}</strong><small>${esc(t.author)} • ${pre(t.created_at)}</small></a>`).join("")
         : `<div class="t-row"><strong>Još nema tema.</strong><small>Započni prvi razgovor na forumu.</small></div>`;
     $("akt-tema").textContent = p.teme[0] ? `Poslednja tema ${pre(p.teme[0].created_at)}` : "";
 

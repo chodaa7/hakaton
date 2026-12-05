@@ -1,8 +1,9 @@
 import hashlib, hmac, os, secrets
+from datetime import timedelta
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy import func
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 from database import Base, engine, get_db, SessionLocal
 import models, schemas
@@ -162,6 +163,13 @@ def add_comment(id: int, data: schemas.CommentCreate, user: models.User = Depend
     db.add(comment); db.commit(); db.refresh(comment)
     return comment
 
+@app.delete("/comments/{id}")
+def delete_comment(id: int, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    comment = get_or_404(db, models.Comment, id)
+    check_owner(comment, user)
+    db.delete(comment); db.commit()
+    return {"ok": True}
+
 # ---------- ankete (partneri za trening) ----------
 @app.get("/ankete", response_model=list[schemas.AnketaOut])
 def list_ankete(board_id: int | None = None, gender: str | None = None,
@@ -207,4 +215,104 @@ def delete_moja(user: models.User = Depends(current_user), db: Session = Depends
     anketa = moja_anketa(db, user)
     if anketa:
         db.delete(anketa); db.commit()
+    return {"ok": True}
+
+# ---------- zahtevi za trening ----------
+MAX_ZAHTEVA_DNEVNO = 10
+
+def zahtev_out(db: Session, z: models.Zahtev, ja: models.User) -> schemas.ZahtevOut:
+    primljen = z.primalac_id == ja.id
+    drugi = z.posiljalac if primljen else z.primalac
+    anketa = moja_anketa(db, drugi)
+    kontakt = None
+    if z.status == "prihvacen" and anketa:
+        kontakt = schemas.Kontakt(tip=anketa.kontakt_tip, vrednost=anketa.kontakt)
+    status = "bez_odgovora" if (z.status == "odbijen" and not primljen) else z.status
+    return schemas.ZahtevOut(
+        id=z.id, smer="primljen" if primljen else "poslat", status=status, poruka=z.poruka,
+        created_at=z.created_at, odgovoreno_at=z.odgovoreno_at,
+        drugi=schemas.UserOut.model_validate(drugi),
+        anketa=schemas.AnketaOut.model_validate(anketa) if anketa else None,
+        kontakt=kontakt)
+
+def moj_zahtev(db: Session, id: int, user: models.User, uloga: str) -> models.Zahtev:
+    z = get_or_404(db, models.Zahtev, id)
+    if getattr(z, f"{uloga}_id") != user.id:
+        raise HTTPException(404, "Zahtev ne postoji")
+    if z.status != "ceka":
+        raise HTTPException(409, "Na ovaj zahtev je već odgovoreno")
+    return z
+
+@app.post("/zahtevi", response_model=schemas.ZahtevOut)
+def send_request(data: schemas.ZahtevIn, user: models.User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    if moja_anketa(db, user) is None:
+        raise HTTPException(403, {"kod": "nema_anketu",
+                                  "poruka": "Da bi slao zahteve, prvo napravi svoju anketu."})
+    cilj = db.get(models.Anketa, data.anketa_id)
+    if cilj is None or not cilj.aktivna:
+        raise HTTPException(404, "Ova anketa više nije aktivna")
+    if cilj.user_id == user.id:
+        raise HTTPException(400, "To je tvoja anketa")
+
+    Z = models.Zahtev
+    izmedju = db.query(Z).filter(or_(and_(Z.posiljalac_id == user.id, Z.primalac_id == cilj.user_id),
+                                     and_(Z.posiljalac_id == cilj.user_id, Z.primalac_id == user.id))).all()
+    for z in izmedju:
+        if z.status == "prihvacen":
+            raise HTTPException(409, "Već ste partneri — kontakt je u „Moji zahtevi“")
+        if z.status == "ceka" and z.posiljalac_id == cilj.user_id:
+            raise HTTPException(409, "Ovaj trkač ti je već poslao zahtev — odgovori mu u „Moji zahtevi“")
+        if z.posiljalac_id == user.id:  # na čekanju ili bez odgovora
+            raise HTTPException(409, "Već si poslao zahtev ovom trkaču")
+
+    danas = db.query(Z).filter(Z.posiljalac_id == user.id,
+                               Z.created_at > func.now() - timedelta(days=1)).count()
+    if danas >= MAX_ZAHTEVA_DNEVNO:
+        raise HTTPException(429, "Poslao si previše zahteva danas. Pokušaj ponovo sutra.")
+
+    z = Z(posiljalac_id=user.id, primalac_id=cilj.user_id, anketa_id=cilj.id, poruka=data.poruka.strip())
+    db.add(z); db.commit(); db.refresh(z)
+    return zahtev_out(db, z, user)
+
+@app.get("/zahtevi", response_model=schemas.ZahteviOut)
+def list_requests(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    Z = models.Zahtev
+    moji = (db.query(Z).filter(or_(Z.posiljalac_id == user.id, Z.primalac_id == user.id))
+            .order_by(Z.created_at.desc()).all())
+    out = [zahtev_out(db, z, user) for z in moji]
+    return schemas.ZahteviOut(
+        primljeni=[z for z in out if z.smer == "primljen" and z.status == "ceka"],
+        poslati=[z for z in out if z.smer == "poslat" and z.status in ("ceka", "bez_odgovora")],
+        partneri=sorted([z for z in out if z.status == "prihvacen"],
+                        key=lambda z: z.odgovoreno_at, reverse=True))
+
+@app.get("/zahtevi/broj")
+def count_requests(user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """Broj novih (primljenih, neodgovorenih) zahteva — za crveni brojač u navigaciji."""
+    n = db.query(models.Zahtev).filter(models.Zahtev.primalac_id == user.id,
+                                       models.Zahtev.status == "ceka").count()
+    return {"primljeni": n}
+
+@app.post("/zahtevi/{id}/prihvati", response_model=schemas.ZahtevOut)
+def accept_request(id: int, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    z = moj_zahtev(db, id, user, "primalac")
+    if moja_anketa(db, user) is None:
+        raise HTTPException(400, "Napravi anketu sa kontaktom da bi prihvatio zahtev")
+    z.status, z.odgovoreno_at = "prihvacen", func.now()
+    db.commit(); db.refresh(z)
+    return zahtev_out(db, z, user)
+
+@app.post("/zahtevi/{id}/odbij")
+def decline_request(id: int, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    z = moj_zahtev(db, id, user, "primalac")
+    z.status, z.odgovoreno_at = "odbijen", func.now()
+    db.commit()
+    return {"ok": True}
+
+@app.delete("/zahtevi/{id}")
+def withdraw_request(id: int, user: models.User = Depends(current_user), db: Session = Depends(get_db)):
+    """Pošiljalac povlači zahtev dok još čeka odgovor."""
+    z = moj_zahtev(db, id, user, "posiljalac")
+    db.delete(z); db.commit()
     return {"ok": True}

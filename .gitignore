@@ -1,0 +1,15 @@
+# tajne i lokalna podešavanja
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# editor / sistem
+.vscode/
+.idea/
+.DS_Store
