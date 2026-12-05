@@ -7,6 +7,7 @@
 #   /prijava  → profil.html      (prijava i registracija)
 #   /nalog    → nalog.html       (moj nalog i moja anketa)
 #   /admin    → admin.html       (administracija, samo moderatori i admini)
+#   /pravila  → pravila.html     (pravila foruma)
 #   /trka i stara prijava.html → zvanična prijava na sajtu organizatora
 #
 # Spisak mora da se slaže sa STRANE u js/api.js.
@@ -36,6 +37,8 @@ DirectoryIndex index.html
   RewriteRule ^profil\.html$ https://%{HTTP_HOST}/prijava [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+nalog\.html[\s?] [NC]
   RewriteRule ^nalog\.html$ https://%{HTTP_HOST}/nalog [R=302,L]
+  RewriteCond %{THE_REQUEST} \s/+pravila\.html[\s?] [NC]
+  RewriteRule ^pravila\.html$ https://%{HTTP_HOST}/pravila [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+admin\.html[\s?] [NC]
   RewriteRule ^admin\.html$ https://%{HTTP_HOST}/admin [R=302,L]
   # Prijava na trku je na zvaničnom sajtu organizatora (stari linkovi vode tamo).
@@ -47,4 +50,5 @@ DirectoryIndex index.html
   RewriteRule ^prijava/?$ profil.html [L]
   RewriteRule ^nalog/?$ nalog.html [L]
   RewriteRule ^admin/?$ admin.html [L]
+  RewriteRule ^pravila/?$ pravila.html [L]
 </IfModule>

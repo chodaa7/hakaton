@@ -142,7 +142,7 @@ function kontaktLink(k) {
 }
 // Lepe adrese na serveru (/forum…, vidi .htaccess) → pravi .html fajl, da ?next= i linkovi rade svuda.
 const STRANE = { "": "index.html", pocetna: "index.html", forum: "zajednica.html",
-    prijava: "profil.html", nalog: "nalog.html", admin: "admin.html" };
+    prijava: "profil.html", nalog: "nalog.html", admin: "admin.html", pravila: "pravila.html" };
 const trenutniFajl = () => {
     const deo = location.pathname.replace(/\/+$/, "").split("/").pop();
     return deo.endsWith(".html") ? deo : (STRANE[deo] || "index.html");
@@ -375,7 +375,9 @@ function linkKolacicaUFuteru() {
     b.className = "kol-link";
     b.textContent = "KOLAČIĆI";
     b.addEventListener("click", () => banerKolacica(true));
-    (futer.querySelector(".ft-bot > span:last-child") || futer).appendChild(b);
+    const mesto = futer.querySelector(".ft-bot > span:last-child") || futer;
+    mesto.insertAdjacentHTML("beforeend", `<a href="pravila.html" class="kol-link">PRAVILA FORUMA</a>`);
+    mesto.appendChild(b);
 }
 
 // ---------- moderacija: značke, prijava sadržaja, ban ----------
@@ -405,6 +407,7 @@ function prijaviSadrzaj(tip, id) {
         sadrzaj: `
           <select id="pr-razlog" class="modal-polje">${RAZLOZI_PRIJAVE.map(r => `<option>${r}</option>`).join("")}</select>
           <textarea id="pr-opis" class="modal-polje" rows="3" maxlength="400" placeholder="Dodatno objašnjenje (nije obavezno)"></textarea>
+          <p class="pravila-napomena">Pogledaj <a href="pravila.html" target="_blank">pravila foruma ↗</a></p>
           <p class="form-greska hide" id="pr-greska"></p>`,
         dugmad: [
             { tekst: "POŠALJI PRIJAVU", onClick: async (zatvori, el) => {

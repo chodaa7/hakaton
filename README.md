@@ -117,6 +117,7 @@ hakaton/
 │   ├── profil.html             # prijava i registracija (sa kodom na email)
 │   ├── nalog.html              # moj nalog i moja anketa
 │   ├── admin.html              # administracija (samo moderatori i admini)
+│   ├── pravila.html            # pravila foruma (/pravila)
 │   ├── css/style.css
 │   └── js/
 │       ├── api.js              # veza sa backendom, sesija, zajedničke funkcije

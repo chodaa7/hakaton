@@ -87,8 +87,15 @@ async function prikaziIndeks() {
         }).join("")}
       </section>
 
+      <section class="forum-sec">
+        <div class="forum-head"><span>03</span><h3>PRAVILA FORUMA</h3><small>važe za sve</small></div>
+        <a class="forum-row" href="pravila.html">
+          <div class="forum-ime"><strong>Kako se ponašamo na forumu</strong><p>Poštovanje, bez spama i reklama, istinite ankete, privatnost i bezbedan prvi trening. Prekršaji se brišu ili kažnjavaju banom.</p></div>
+        </a>
+      </section>
+
       <section class="forum-sec privatno">
-        <div class="forum-head"><span>03</span><h3>MOJI ZAHTEVI</h3><small>🔒 VIDIŠ SAMO TI</small></div>
+        <div class="forum-head"><span>04</span><h3>MOJI ZAHTEVI</h3><small>🔒 VIDIŠ SAMO TI</small></div>
         ${jeUlogovan() && zahtevi ? `
         <a class="forum-row" href="zajednica.html?odeljak=zahtevi">
           <div class="forum-ime"><strong>Zahtevi za trening</strong><p>Trkači koji žele da treniraju sa tobom i oni kojima si se ti javio. Kad prihvatiš zahtev, oboje dobijate kontakte.</p></div>
@@ -293,6 +300,7 @@ async function prikaziOpstu() {
         <div><label for="nt-naslov">NASLOV *</label><input id="nt-naslov" maxlength="150" placeholder="npr. Kako da rasporedim duge treninge pred maraton?"></div>
         <div><label for="nt-tekst">TEKST *</label><textarea id="nt-tekst" rows="6" maxlength="10000" placeholder="Opiši pitanje ili temu…"></textarea></div>
         <p class="form-greska hide" id="nt-greska"></p>
+        <p class="pravila-napomena">Objavom prihvataš <a href="pravila.html" target="_blank">pravila foruma</a>: bez uvreda, spama i reklama.</p>
         <div class="btns"><button class="btn btn-red" id="nt-objavi">OBJAVI TEMU →</button><button type="button" class="btn btn-lout" id="nt-otkazi">OTKAŽI</button></div>
       </form>
 
@@ -373,6 +381,7 @@ async function prikaziTemu(id) {
         <label for="k-tekst">TVOJ ODGOVOR</label>
         <textarea id="k-tekst" rows="4" maxlength="2000" placeholder="Napiši odgovor…"></textarea>
         <p class="form-greska hide" id="k-greska"></p>
+        <p class="pravila-napomena">Budi fer — važe <a href="pravila.html" target="_blank">pravila foruma</a>.</p>
         <div class="btns"><button class="btn btn-red" id="k-posalji">ODGOVORI →</button></div>
       </form>` : `
       <div class="side-box k-prijava"><p class="sub-dark m0">Prijavi se da učestvuješ u razgovoru.</p><a href="${ovde}" data-nalog class="btn btn-red">PRIJAVI SE I ODGOVORI →</a></div>`}`;

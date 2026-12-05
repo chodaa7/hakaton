@@ -495,3 +495,17 @@ a.forum-row:hover .forum-ime strong { color: #dc2626; }
 .adm-log p { font-size: 13px; font-family: system-ui, sans-serif; color: #09131d; }
 .adm-log .pill { justify-self: start; }
 @media (max-width: 640px) { .adm-log { grid-template-columns: 1fr; gap: 6px; } }
+
+/* pravila foruma */
+.pravila { display: grid; grid-template-columns: 1fr 340px; gap: 32px; align-items: start; }
+.pravila-lista { list-style: none; counter-reset: pr; display: flex; flex-direction: column; gap: 14px; }
+.pravila-lista li { counter-increment: pr; position: relative; background: #ffffff; border: 1px solid #e2e8f0; padding: 20px 22px 20px 74px; }
+.pravila-lista li::before { content: counter(pr, decimal-leading-zero); position: absolute; left: 22px; top: 18px; font-size: 26px; font-weight: 900; color: #dc2626; }
+.pravila-lista h3 { font-size: 20px; font-weight: 900; margin-bottom: 6px; color: #09131d; }
+.pravila-lista p { font-size: 14px; line-height: 1.6; color: #334155; }
+.pravila-kazne { position: sticky; top: 96px; }
+.pravila-kazne ul { list-style: none; display: flex; flex-direction: column; gap: 10px; margin: 14px 0 18px; font-family: system-ui, sans-serif; font-size: 13px; line-height: 1.5; color: #334155; }
+.pravila-kazne p { font-size: 12px; line-height: 1.6; margin-top: 10px; }
+.pravila-kazne a, .pravila-napomena a { color: #dc2626; font-weight: 600; }
+.pravila-napomena { font-size: 12px; color: #64748b; font-family: system-ui, sans-serif; margin-top: 4px; }
+@media (max-width: 900px) { .pravila { grid-template-columns: 1fr; } .pravila-kazne { position: static; } }
