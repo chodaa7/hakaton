@@ -18,7 +18,10 @@ services:
     branch: main
     rootDir: back
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    # Render prosleđuje zahteve preko svog proxy-ja; bez --proxy-headers svi korisnici
+    # imaju istu IP adresu i limit pokušaja prijave (zastita.py) se aktivira prebrzo.
+    # Kontejneru se može pristupiti samo preko Render proxy-ja, pa je "*" bezbedno.
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /boards
     envVars:
       - key: PYTHON_VERSION
