@@ -214,7 +214,10 @@ function napraviUserMeni() {
 
     const meni = document.createElement("div");
     meni.className = "user-meni";
-    meni.innerHTML = jeUlogovan()
+    // Na telefonu su linkovi iz navigacije sakriveni, pa se ponavljaju na vrhu menija.
+    const navLinkovi = [...document.querySelectorAll(".nav-links > a:not(.btn):not(.profil)")]
+        .map(a => `<a class="meni-mob" href="${a.getAttribute("href")}">${esc(a.textContent.trim())}</a>`).join("");
+    meni.innerHTML = navLinkovi + (jeUlogovan()
         ? `<a href="nalog.html">Moj nalog</a>
            <a href="nalog.html#anketa">Moja anketa</a>
            <a href="zajednica.html?odeljak=zahtevi">Moji zahtevi <b class="meni-br" id="meni-br"></b></a>
@@ -222,7 +225,7 @@ function napraviUserMeni() {
            <button type="button" onclick="odjaviSe()">Odjavi se</button>`
         : `<a href="profil.html">Prijava</a>
            <a href="profil.html#registracija">Registracija</a>
-           <button type="button" id="temaTekstBtn" onclick="promeniTemu()"></button>`;
+           <button type="button" id="temaTekstBtn" onclick="promeniTemu()"></button>`);
     wrap.appendChild(meni);
 
     krug.addEventListener("click", e => { e.preventDefault(); meni.classList.toggle("otvoren"); });

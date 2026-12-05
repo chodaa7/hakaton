@@ -90,16 +90,23 @@ function prikazi(p) {
         : `<div class="t-row"><strong>Još nema anketa.</strong><small>Budi prvi u svom kraju.</small></div>`;
     $("akt-anketa").textContent = p.ankete[0] ? `Poslednja anketa ${pre(p.ankete[0].updated_at)}` : "";
 
-    // opštine
-    $("opstine").innerHTML = poredak.map(o => {
-        const n = p.poOpstini[o] || 0;
-        return `<a class="r-row d-row${n ? "" : " prazna"}" href="${linkOpstine(o)}">
-            <span>${n}</span><strong>${esc(o.toUpperCase())}</strong>
-            <small>${n ? mnozina(n, ANKETA).toLowerCase() : "budi prvi"} →</small></a>`;
-    }).join("");
+    // opštine — aktivne (sa anketama) prvo, ostale abecedno
+    $("opstine").innerHTML =
+        `<div class="d-sum"><span>AKTIVNE OPŠTINE</span><strong>${aktivne} / ${OPSTINE.length}</strong>
+            <i class="d-bar"><b style="width:${Math.round(aktivne / OPSTINE.length * 100)}%"></b></i></div>` +
+        poredak.map(o => {
+            const n = p.poOpstini[o] || 0;
+            return `<a class="d-row${n ? " aktivna" : ""}" href="${linkOpstine(o)}">
+                <i class="d-dot"></i><strong>${esc(o.toUpperCase())}</strong>
+                ${n ? `<small class="d-br">${n} ${mnozina(n, ANKETA).toLowerCase()}</small>` : `<small>budi prvi</small>`}
+                <span class="d-str">→</span></a>`;
+        }).join("");
     if (top.length) {
         $("top-ime").textContent = top[0].toUpperCase();
         $("top-br").textContent = `NAJAKTIVNIJA • ${p.poOpstini[top[0]]} ${mnozina(p.poOpstini[top[0]], ANKETA)}`;
+    } else {
+        $("top-ime").textContent = `${OPSTINE.length} OPŠTINA`;
+        $("top-br").textContent = "ČEKAJU PRVE TRKAČE";
     }
 
     // najnovije ankete — "Javi se" vodi na anketu u forumu, gde se šalje zahtev
