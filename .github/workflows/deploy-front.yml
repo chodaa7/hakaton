@@ -32,6 +32,12 @@ jobs:
       - uses: actions/checkout@v4
         if: env.IMA_TAJNE == 'true'
 
+      # Svaka objava dobija novu oznaku u linkovima ka CSS/JS (?v=dev → ?v=<commit>),
+      # pa telefoni ne koriste staru, keširanu verziju skripti.
+      - name: Oznaka verzije za CSS i JS
+        if: env.IMA_TAJNE == 'true'
+        run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" front/*.html
+
       - name: Slanje front/ na Loopiu
         if: env.IMA_TAJNE == 'true'
         env:

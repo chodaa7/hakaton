@@ -13,6 +13,14 @@
 Options -MultiViews
 DirectoryIndex index.html
 
+# HTML se uvek proverava sa serverom (no-cache), pa browser odmah vidi novu verziju sajta.
+# CSS i JS imaju ?v=<commit> u linku (dodaje ga objava), pa smeju da se keširaju.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
 

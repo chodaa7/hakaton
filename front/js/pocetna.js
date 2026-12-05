@@ -1,31 +1,11 @@
 // Početna strana: odbrojavanje + živi podaci foruma.
-// Podaci se prvo traže od backend-a (FastAPI). Ako server nije dostupan, prikazuju se demo podaci.
+// Podaci se uvek traže od backend-a (FastAPI) — nikad se ne prikazuju izmišljeni brojevi.
+// Dok server ne odgovori stoji "—"; ako ne odgovori, pokušava se ponovo.
 // Pomoćne funkcije (api, esc, tempo, pre, mnozina, kartaAnkete…) su u api.js.
 
 const OPSTINE = ["Barajevo", "Čukarica", "Grocka", "Lazarevac", "Mladenovac",
     "Novi Beograd", "Obrenovac", "Palilula", "Rakovica", "Savski venac",
     "Sopot", "Stari grad", "Surčin", "Voždovac", "Vračar", "Zemun", "Zvezdara"];
-
-const DEMO = (() => {
-    const pre = min => new Date(Date.now() - min * 6e4).toISOString();
-    const anketa = (id, username, opstina, age, gender, pace, cilj, termini, about, min) =>
-        ({ id, author: { username }, opstina, age, gender, pace_sec_per_km: pace, cilj, termini, about, updated_at: pre(min) });
-    return {
-        brojTema: 128,
-        teme: [
-            { title: "Prvi maraton u aprilu — kako da rasporedim duge treninge?", author: "jelena_r", created_at: pre(7) },
-            { title: "Gde trčati zimi kad je kej zaleđen?", author: "stefan.n", created_at: pre(42) },
-            { title: "Patike za asfalt: iskustva posle 500+ km", author: "milos84", created_at: pre(180) },
-        ],
-        ankete: [
-            anketa(1, "marko_p", "Zemun", 28, "muški", 330, "polumaraton", ["jutro", "vikend"], "Trčim ujutru po keju od Gardoša do Ušća, 3–4 puta nedeljno. Spremam polumaraton.", 12),
-            anketa(2, "ana.v", "Vračar", 34, "ženski", 375, "maraton", ["vikend"], "Tražim društvo za duge subotnje treninge na Adi. Cilj: prvi maraton ispod 4:30.", 55),
-            anketa(3, "nikola_trci", "Novi Beograd", 41, "muški", 290, "10K", ["veče"], "Intervali utorkom kod Arene, tempo trčanje četvrtkom. Ko je za?", 130),
-        ],
-        poOpstini: { "Novi Beograd": 14, "Zemun": 11, "Vračar": 9, "Zvezdara": 8, "Čukarica": 7, "Voždovac": 6,
-            "Palilula": 5, "Stari grad": 5, "Savski venac": 4, "Rakovica": 3, "Surčin": 2, "Grocka": 1, "Obrenovac": 1 },
-    };
-})();
 
 const $ = id => document.getElementById(id);
 
@@ -61,8 +41,8 @@ function prikazi(p) {
     $("st-teme").textContent = p.brojTema;
 
     // izbor opštine u hero kartici
-    $("opstina").insertAdjacentHTML("beforeend", OPSTINE.map(o =>
-        `<option value="${esc(o)}">${esc(o)}${p.poOpstini[o] ? ` (${p.poOpstini[o]})` : ""}</option>`).join(""));
+    $("opstina").innerHTML = `<option value="">Izaberi opštinu</option>` + OPSTINE.map(o =>
+        `<option value="${esc(o)}">${esc(o)}${p.poOpstini[o] ? ` (${p.poOpstini[o]})` : ""}</option>`).join("");
 
     // crvena traka — živa aktivnost
     const delovi = [
@@ -138,11 +118,23 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (o) location.href = linkOpstine(o);
     });
 
-    let podaci;
-    try {
-        podaci = await ucitajSaServera();
-    } catch {
-        podaci = DEMO; // backend nije pokrenut — prikaži primer
+    // Spisak opština radi i bez servera (bez brojeva), da izbor u hero kartici odmah radi.
+    $("opstina").insertAdjacentHTML("beforeend", OPSTINE.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join(""));
+    cekanje("UČITAVANJE PODATAKA SA FORUMA…");
+
+    for (let pokusaj = 1; pokusaj <= 4; pokusaj++) {
+        try {
+            return prikazi(await ucitajSaServera());
+        } catch {
+            cekanje(pokusaj < 4 ? "SERVER SE BUDI — PODACI STIŽU ZA KOJI TRENUTAK…" : "PODACI TRENUTNO NISU DOSTUPNI — OSVEŽI STRANICU ZA MINUT");
+            if (pokusaj < 4) await new Promise(r => setTimeout(r, 5000));
+        }
     }
-    prikazi(podaci);
 });
+
+// Dok podaci ne stignu: crtice umesto brojeva i poruka u listama (bez lažnih podataka).
+function cekanje(poruka) {
+    const red = `<div class="t-row"><strong>${esc(poruka.charAt(0) + poruka.slice(1).toLowerCase())}</strong></div>`;
+    $("traka").innerHTML = `<span>${esc(poruka)} &nbsp;•&nbsp; 17 OPŠTINA &nbsp;•&nbsp; JEDAN CILJ: TRG REPUBLIKE &nbsp;•&nbsp; </span>`.repeat(4);
+    $("lista-tema").innerHTML = $("lista-top").innerHTML = red;
+}
