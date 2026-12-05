@@ -37,6 +37,20 @@ async function odjaviSe() {
 }
 
 // ---------- poziv backend-a ----------
+// Mala traka na dnu ekrana dok server odgovara sporo (budi se).
+let zahteviNaCekanju = 0;
+function porukaServerSeBudi(prikazi) {
+    zahteviNaCekanju = Math.max(0, zahteviNaCekanju + (prikazi ? 1 : -1));
+    let el = document.getElementById("server-budi");
+    if (!el && zahteviNaCekanju) {
+        el = document.createElement("div");
+        el.id = "server-budi";
+        el.innerHTML = "<i></i>Server se budi, sačekaj do minut…";
+        document.body.appendChild(el);
+    }
+    el?.classList.toggle("vidljivo", zahteviNaCekanju > 0);
+}
+
 class ApiGreska extends Error {
     constructor(poruka, status, kod = null) { super(poruka); this.status = status; this.kod = kod; }
 }
@@ -60,15 +74,23 @@ async function api(putanja, { metod = "GET", telo } = {}) {
     const token = localStorage.getItem("token");
     if (token) headers.Authorization = "Bearer " + token;
 
+    // Besplatni Render server "spava" posle 15 min bez posetilaca i budi se do ~50 s.
+    // Zato se čeka do 75 s (ranije 8 s: zahtev je pucao, a server ga je posle ipak obradio,
+    // pa je npr. kod za registraciju stizao dva puta). Posle 4 s prikaže se poruka.
     let r;
+    let prikazano = false;
+    const budi = setTimeout(() => { prikazano = true; porukaServerSeBudi(true); }, 4000);
     try {
         r = await fetch(API_URL + putanja, {
             method: metod, headers,
             body: telo !== undefined ? JSON.stringify(telo) : undefined,
-            signal: AbortSignal.timeout(8000),
+            signal: AbortSignal.timeout(75000),
         });
     } catch {
-        throw new ApiGreska("Server nije dostupan. Da li je backend pokrenut?", 0);
+        throw new ApiGreska("Server nije dostupan. Proveri internet vezu i pokušaj ponovo za minut.", 0);
+    } finally {
+        clearTimeout(budi);
+        if (prikazano) porukaServerSeBudi(false);
     }
     const podaci = await r.json().catch(() => null);
     if (!r.ok) {
@@ -289,6 +311,9 @@ async function osveziBrojacZahteva() {
     const mb = document.getElementById("meni-br");
     if (mb) mb.textContent = n > 0 ? n : "";
 }
+
+// Probudi server čim se otvori bilo koja stranica, da bude spreman dok korisnik popunjava formu.
+fetch(API_URL + "/boards", { signal: AbortSignal.timeout(75000) }).catch(() => {});
 
 document.addEventListener("DOMContentLoaded", () => {
     napraviUserMeni();

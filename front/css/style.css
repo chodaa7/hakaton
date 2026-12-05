@@ -345,6 +345,10 @@ a.forum-row:hover .forum-ime strong { color: #dc2626; }
 
 
 /* Zahtevi: brojač u navigaciji */
+#server-budi { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); z-index: 100; display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: #09131d; color: #ffffff; border-left: 3px solid #dc2626; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); font-family: system-ui, sans-serif; font-size: 13px; opacity: 0; pointer-events: none; transition: 0.25s; white-space: nowrap; }
+#server-budi.vidljivo { opacity: 1; transform: translate(-50%, 0); }
+#server-budi i { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: #dc2626; border-radius: 50%; animation: vrti 0.8s linear infinite; }
+@keyframes vrti { to { transform: rotate(360deg); } }
 .nav-br { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #dc2626; color: #ffffff; border: 2px solid #ffffff; font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; letter-spacing: 0; }
 .meni-br { color: #dc2626; }
 .modal-polje { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; font-family: system-ui, sans-serif; font-size: 14px; resize: vertical; margin-bottom: 18px; color: #09131d; }
