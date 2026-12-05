@@ -97,7 +97,9 @@ function prikazi(p) {
 
 // ---------- odbrojavanje ----------
 function odbrojavanje() {
-    const start = new Date("2027-04-18T08:00:00");
+    // Početak manifestacije, isto kao tajmer na zvaničnom sajtu: subota 17. april 2027. u 09:00
+    // po beogradskom vremenu (letnje vreme, UTC+2) — tačno za posetioce iz bilo koje vremenske zone.
+    const start = new Date("2027-04-17T09:00:00+02:00");
     const tik = () => {
         const x = Math.max(0, start - new Date());
         $("d").textContent = Math.floor(x / 864e5);
