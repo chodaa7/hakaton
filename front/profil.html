@@ -46,9 +46,9 @@
         <span class="eye">— NOVI NALOG</span>
         <h2>REGISTRACIJA</h2>
         <div class="f-row"><div><label>IME</label><input id="r-ime" required></div><div><label>PREZIME</label><input id="r-prez" required></div></div>
-        <div><label>KORISNIČKO IME</label><input id="r-user" required minlength="3" maxlength="30" pattern="[A-Za-z0-9._\-]+" placeholder="npr. marko_trci" title="3–30 znakova: slova, brojevi, tačka, _ i -"><span class="hint">Pod ovim imenom te vide drugi na forumu.</span></div>
+        <div><label>KORISNIČKO IME</label><input id="r-user" required minlength="3" maxlength="30" pattern="[A-Za-z0-9._\-]+" placeholder="npr. marko_trci" title="3–30 znakova: slova, brojevi, tačka, _ i -"><span class="hint">3–30 znakova: slova, brojevi, tačka, _ i -. Pod ovim imenom te vide drugi na forumu.</span></div>
         <div><label>EMAIL ADRESA</label><input id="r-mail" type="email" placeholder="ime@primer.rs" required></div>
-        <div><label>LOZINKA</label><input id="r-pass" type="password" minlength="8" maxlength="200" placeholder="Minimum 8 karaktera" required></div>
+        <div><label>LOZINKA</label><input id="r-pass" type="password" minlength="8" maxlength="200" placeholder="Najmanje 8 znakova, slovo i broj" required></div>
         <button id="btn1" class="btn btn-red full-btn">REGISTRUJ SE I VERIFIKUJ →</button>
       </form>
 
@@ -69,6 +69,7 @@
   </footer>
 
   <script src="js/api.js"></script>
+  <script src="js/validacija.js"></script>
   <script>
     // Prijava u dva koraka, oba na serveru:
     //   1) email + lozinka (ili registracija) → server šalje 6-cifreni kod na email
@@ -91,6 +92,20 @@
 
     const val = id => document.getElementById(id).value.trim();
 
+    // JS validacija (js/validacija.js) — poruke se ispisuju ispod polja
+    const proveriPrijavu = validacija(f0, [
+      ["#l-mail", [Pravila.email]],
+      ["#l-pass", [Pravila.lozinkaPrijava]],
+    ]);
+    const proveriRegistraciju = validacija(f1, [
+      ["#r-ime",  [Pravila.ime("Ime")]],
+      ["#r-prez", [Pravila.ime("Prezime")]],
+      ["#r-user", [Pravila.korisnickoIme]],
+      ["#r-mail", [Pravila.email]],
+      ["#r-pass", [Pravila.lozinka]],
+    ]);
+    const proveriKod = validacija(f2, [["#v-kod", [Pravila.kod]]]);
+
     function prikaziUnosKoda(email) {
       cekaEmail = email;
       tabs.classList.add("hide");
@@ -104,6 +119,7 @@
 
     async function saljiKod(e, reg) {
       e.preventDefault();
+      if (!(reg ? proveriRegistraciju() : proveriPrijavu())) return;
       const btn = document.getElementById(reg ? "btn1" : "btn0");
       const tekst = btn.textContent;
       btn.disabled = true;
@@ -126,6 +142,7 @@
 
     async function potvrdiKod(e) {
       e.preventDefault();
+      if (!proveriKod()) return;
       const btn = f2.querySelector(".btn-red");
       btn.disabled = true;
       try {

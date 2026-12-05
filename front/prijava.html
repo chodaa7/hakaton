@@ -49,16 +49,16 @@
         <div class="f-sec"><span>01 / IZBOR TRKE</span></div>
         <div class="f-row">
           <div>
-            <label>DISTANCA *</label>
-            <select required>
+            <label for="t-distanca">DISTANCA *</label>
+            <select id="t-distanca">
               <option value="42">Maraton — 42,195 km (Nedelja, 08:00)</option>
               <option value="21">Polumaraton — 21,1 km (Subota, 09:00)</option>
               <option value="10">10K trka — 10 km (Subota, 18:00)</option>
             </select>
           </div>
           <div>
-            <label>VELIČINA MAJICE *</label>
-            <select required>
+            <label for="t-majica">VELIČINA MAJICE *</label>
+            <select id="t-majica">
               <option value="S">S</option>
               <option value="M">M</option>
               <option value="L" selected>L</option>
@@ -69,25 +69,25 @@
 
         <div class="f-sec"><span>02 / LIČNI PODACI</span></div>
         <div class="f-row">
-          <div><label>IME *</label><input type="text" required></div>
-          <div><label>PREZIME *</label><input type="text" required></div>
+          <div><label for="t-ime">IME *</label><input id="t-ime" type="text" autocomplete="given-name"></div>
+          <div><label for="t-prezime">PREZIME *</label><input id="t-prezime" type="text" autocomplete="family-name"></div>
         </div>
         <div class="f-row">
-          <div><label>EMAIL ADRESA *</label><input type="email" placeholder="ime@primer.rs" required></div>
-          <div><label>TELEFON *</label><input type="tel" placeholder="+381 60 123 4567" required></div>
+          <div><label for="t-mail">EMAIL ADRESA *</label><input id="t-mail" type="email" placeholder="ime@primer.rs" autocomplete="email"></div>
+          <div><label for="t-tel">TELEFON *</label><input id="t-tel" type="tel" placeholder="+381 60 123 4567" autocomplete="tel"></div>
         </div>
         <div class="f-row">
-          <div><label>DATUM ROĐENJA *</label><input type="date" required></div>
-          <div><label>GRAD / DRŽAVA *</label><input type="text" value="Beograd, Srbija" required></div>
+          <div><label for="t-datum">DATUM ROĐENJA *</label><input id="t-datum" type="date"></div>
+          <div><label for="t-grad">GRAD / DRŽAVA *</label><input id="t-grad" type="text" value="Beograd, Srbija"></div>
         </div>
 
         <div class="f-sec"><span>03 / HITAN KONTAKT</span></div>
         <div class="f-row">
-          <div><label>IME I PREZIME KONTAKTA *</label><input type="text" required></div>
-          <div><label>TELEFON ZA HITNE SLUČAJEVE *</label><input type="tel" required></div>
+          <div><label for="t-hitno-ime">IME I PREZIME KONTAKTA *</label><input id="t-hitno-ime" type="text"></div>
+          <div><label for="t-hitno-tel">TELEFON ZA HITNE SLUČAJEVE *</label><input id="t-hitno-tel" type="tel" placeholder="+381 60 123 4567"></div>
         </div>
 
-        <label class="chk"><input type="checkbox" required> Potvrđujem da sam zdravstveno sposoban/na za učešće na trci i prihvatam pravila organizatora.</label>
+        <label class="chk"><input id="t-saglasnost" type="checkbox"> Potvrđujem da sam zdravstveno sposoban/na za učešće na trci i prihvatam pravila organizatora.</label>
         <button type="submit" class="btn btn-red submit-btn">POTVRDI PRIJAVU →</button>
       </form>
 
@@ -121,6 +121,7 @@
   </footer>
 
   <script src="js/api.js"></script>
+  <script src="js/validacija.js"></script>
   <script>
     const trkeInfo = {
       "42": { naziv: "MARATON — 42,195 KM", start: "NEDELJA • 18. APRIL 2027. • 08:00", zona: "ZONA A" },
@@ -129,22 +130,38 @@
     };
 
     const aktivanMail = localStorage.getItem("aktivanEmail");
-    if (aktivanMail) document.querySelector('input[type="email"]').value = aktivanMail;
+    if (aktivanMail) document.getElementById("t-mail").value = aktivanMail;
 
-    document.querySelector(".reg-form")?.addEventListener("submit", e => {
+    // JS validacija (js/validacija.js) — poruke se ispisuju ispod polja
+    const forma = document.querySelector(".reg-form");
+    const proveriTrku = validacija(forma, [
+      ["#t-distanca",  [Pravila.izbor("distancu")]],
+      ["#t-majica",    [Pravila.izbor("veličinu majice")]],
+      ["#t-ime",       [Pravila.ime("Ime")]],
+      ["#t-prezime",   [Pravila.ime("Prezime")]],
+      ["#t-mail",      [Pravila.email]],
+      ["#t-tel",       [Pravila.telefon]],
+      ["#t-datum",     [Pravila.datumRodjenja]],
+      ["#t-grad",      [Pravila.obavezno("Grad / država")]],
+      ["#t-hitno-ime", [Pravila.ime("Ime kontakta")]],
+      ["#t-hitno-tel", [Pravila.telefon, (v) => v.replace(/\D/g, "") === document.getElementById("t-tel").value.replace(/\D/g, "")
+                          ? "Telefon za hitne slučajeve mora biti drugačiji od tvog." : ""]],
+      ["#t-saglasnost", [Pravila.stiklirano("Moraš da potvrdiš zdravstvenu sposobnost i pravila trke.")]],
+    ]);
+
+    forma?.addEventListener("submit", e => {
       e.preventDefault();
-      const mail = (aktivanMail || document.querySelector('input[type="email"]')?.value || "").trim().toLowerCase();
-      if (!mail) return alert("Moraš biti ulogovan ili uneti email adresu.");
+      if (!proveriTrku()) return;
+      const mail = (aktivanMail || document.getElementById("t-mail").value).trim().toLowerCase();
 
-      const sel = document.querySelector("select");
-      const val = sel?.value || "";
+      const val = document.getElementById("t-distanca").value;
       const kljuc = val.includes("21") ? "21" : val.includes("10") ? "10" : "42";
       const broj = "#" + String(Math.floor(100 + Math.random() * 8900)).padStart(4, "0");
 
       localStorage.setItem("prijavaTrka_" + mail, JSON.stringify({
         ...trkeInfo[kljuc],
         broj,
-        majica: document.querySelectorAll("select")[1]?.value || "L",
+        majica: document.getElementById("t-majica").value || "L",
         datumPrijave: new Date().toLocaleDateString("sr-RS")
       }));
 
