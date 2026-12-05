@@ -257,7 +257,7 @@ async function prikaziOpstu() {
       <form id="nova-tema" class="reg-form nova-tema hide" novalidate>
         <div class="form-top"><h2>NOVA TEMA</h2><small>PITAJ, POSAVETUJ, PODELI ISKUSTVO</small></div>
         <div><label for="nt-naslov">NASLOV *</label><input id="nt-naslov" maxlength="150" placeholder="npr. Kako da rasporedim duge treninge pred maraton?"></div>
-        <div><label for="nt-tekst">TEKST *</label><textarea id="nt-tekst" rows="6" placeholder="Opiši pitanje ili temu…"></textarea></div>
+        <div><label for="nt-tekst">TEKST *</label><textarea id="nt-tekst" rows="6" maxlength="10000" placeholder="Opiši pitanje ili temu…"></textarea></div>
         <p class="form-greska hide" id="nt-greska"></p>
         <div class="btns"><button class="btn btn-red" id="nt-objavi">OBJAVI TEMU →</button><button type="button" class="btn btn-lout" id="nt-otkazi">OTKAŽI</button></div>
       </form>
@@ -336,7 +336,7 @@ async function prikaziTemu(id) {
       ${jeUlogovan() ? `
       <form id="k-forma" class="reg-form k-forma" novalidate>
         <label for="k-tekst">TVOJ ODGOVOR</label>
-        <textarea id="k-tekst" rows="4" placeholder="Napiši odgovor…"></textarea>
+        <textarea id="k-tekst" rows="4" maxlength="2000" placeholder="Napiši odgovor…"></textarea>
         <p class="form-greska hide" id="k-greska"></p>
         <div class="btns"><button class="btn btn-red" id="k-posalji">ODGOVORI →</button></div>
       </form>` : `
@@ -378,7 +378,7 @@ async function prikaziTemu(id) {
         $("p-telo").innerHTML = `
           <form id="p-forma" class="reg-form p-forma" novalidate>
             <div><label for="p-naslov">NASLOV</label><input id="p-naslov" maxlength="150"></div>
-            <div><label for="p-tekst">TEKST</label><textarea id="p-tekst" rows="6"></textarea></div>
+            <div><label for="p-tekst">TEKST</label><textarea id="p-tekst" rows="6" maxlength="10000"></textarea></div>
             <p class="form-greska hide" id="p-greska"></p>
             <div class="btns"><button class="btn btn-red">SAČUVAJ</button><button type="button" class="btn btn-lout" id="p-otkazi">OTKAŽI</button></div>
           </form>`;

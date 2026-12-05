@@ -44,7 +44,7 @@
         <div class="f-row"><div><label>IME</label><input id="r-ime" required></div><div><label>PREZIME</label><input id="r-prez" required></div></div>
         <div><label>KORISNIČKO IME</label><input id="r-user" required minlength="3" maxlength="30" pattern="[A-Za-z0-9._\-]+" placeholder="npr. marko_trci" title="3–30 znakova: slova, brojevi, tačka, _ i -"><span class="hint">Pod ovim imenom te vide drugi na forumu.</span></div>
         <div><label>EMAIL ADRESA</label><input id="r-mail" type="email" placeholder="ime@primer.rs" required></div>
-        <div><label>LOZINKA</label><input id="r-pass" type="password" minlength="6" placeholder="Minimum 6 karaktera" required></div>
+        <div><label>LOZINKA</label><input id="r-pass" type="password" minlength="8" maxlength="200" placeholder="Minimum 8 karaktera" required></div>
         <button id="btn1" class="btn btn-red full-btn">REGISTRUJ SE I VERIFIKUJ →</button>
       </form>
 
@@ -52,8 +52,9 @@
         <span class="eye">— BEZBEDNOSNA PROVERA</span>
         <h2>VERIFIKUJ EMAIL</h2>
         <p class="desc" id="v-info"></p>
-        <div><label>6-CIFRENI KOD SA EMAILA</label><input id="v-kod" maxlength="6" placeholder="123456" style="letter-spacing:0.3em;font-weight:800;text-align:center" required></div>
+        <div><label>6-CIFRENI KOD SA EMAILA</label><input id="v-kod" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" placeholder="123456" style="letter-spacing:0.3em;font-weight:800;text-align:center" required></div>
         <button class="btn btn-red full-btn">POTVRDI I ULOGUJ SE →</button>
+        <button type="button" class="btn btn-lout full-btn" id="btn-ponovo" onclick="posaljiPonovo()">POŠALJI KOD PONOVO</button>
         <button type="button" class="btn btn-lout full-btn" onclick="location.reload()">NAZAD</button>
       </form>
     </div>
@@ -65,16 +66,12 @@
 
   <script src="js/api.js"></script>
   <script>
-    // Kuda posle prijave: ?next=stranica.html (samo lokalne stranice), inače nalog.html
-    const posle = bezbedanNext() || "nalog.html";
+    // Prijava u dva koraka, oba na serveru:
+    //   1) email + lozinka (ili registracija) → server šalje 6-cifreni kod na email
+    //   2) kod → server ga proverava i tek tada vraća token
+    const posle = bezbedanNext() || "nalog.html";   // kuda posle prijave (samo lokalne stranice)
     if (jeUlogovan()) location.href = posle;
-    let genKod = "", cekanje = null;   // cekanje = { token, korisnik } dok se ne potvrdi kod
-
-    const EMAILJS = {
-      service_id: "service_pnnnlrp",
-      template_id: "template_5qp9f75",
-      user_id: "lswCQJ8BEddcj5cuF"
-    };
+    let cekaEmail = "";
 
     function sw(n) {
       f0.classList.toggle("hide", n === 1);
@@ -90,61 +87,65 @@
 
     const val = id => document.getElementById(id).value.trim();
 
+    function prikaziUnosKoda(email) {
+      cekaEmail = email;
+      tabs.classList.add("hide");
+      f0.classList.add("hide");
+      f1.classList.add("hide");
+      f2.classList.remove("hide");
+      document.getElementById("v-info").innerHTML =
+        `6-cifreni kod je poslat na <b>${esc(email)}</b>. Važi 10 minuta — proveri Inbox ili Spam.`;
+      document.getElementById("v-kod").focus();
+    }
+
     async function saljiKod(e, reg) {
       e.preventDefault();
       const btn = document.getElementById(reg ? "btn1" : "btn0");
       const tekst = btn.textContent;
       btn.disabled = true;
-
-      // 1) backend: napravi nalog / proveri lozinku i dobij token
-      btn.textContent = reg ? "PRAVIM NALOG..." : "PROVERAVAM...";
+      btn.textContent = "SLANJE KODA...";
       try {
-        cekanje = reg
+        const r = reg
           ? await api("/auth/registracija", { metod: "POST", telo: {
               username: val("r-user"), ime: `${val("r-ime")} ${val("r-prez")}`,
               email: val("r-mail"), password: document.getElementById("r-pass").value } })
           : await api("/auth/prijava", { metod: "POST", telo: {
               email: val("l-mail"), password: document.getElementById("l-pass").value } });
+        prikaziUnosKoda(r.email);
       } catch (err) {
         alert(err.message);
-        btn.disabled = false; btn.textContent = tekst;
-        return;
-      }
-
-      // 2) kod na email (EmailJS); token se čuva tek kad se kod potvrdi
-      genKod = String(Math.floor(100000 + Math.random() * 900000));
-      btn.textContent = "SLANJE KODA...";
-      try {
-        const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            service_id: EMAILJS.service_id,
-            template_id: EMAILJS.template_id,
-            user_id: EMAILJS.user_id,
-            template_params: { email: cekanje.korisnik.email, to_name: cekanje.korisnik.ime, passcode: genKod }
-          })
-        });
-        if (!res.ok) throw new Error(await res.text());
-
-        tabs.classList.add("hide");
-        f0.classList.add("hide");
-        f1.classList.add("hide");
-        f2.classList.remove("hide");
-        document.getElementById("v-info").innerHTML = `6-cifreni kod je poslat na <b>${esc(cekanje.korisnik.email)}</b>. Proveri Inbox ili Spam.`;
-      } catch (err) {
-        alert("Greška pri slanju emaila: " + err.message +
-              (reg ? "\nNalog je napravljen — pokušaj ponovo preko LOG IN." : ""));
-        btn.disabled = false; btn.textContent = tekst;
-        if (reg) sw(0);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = tekst;
       }
     }
 
-    function potvrdiKod(e) {
+    async function potvrdiKod(e) {
       e.preventDefault();
-      if (document.getElementById("v-kod").value.trim() !== genKod) return alert("Pogrešan verifikacioni kod!");
-      ulogujKorisnika(cekanje.korisnik, cekanje.token);
-      location.href = posle;
+      const btn = f2.querySelector(".btn-red");
+      btn.disabled = true;
+      try {
+        const r = await api("/auth/potvrdi", { metod: "POST", telo: { email: cekaEmail, kod: val("v-kod") } });
+        ulogujKorisnika(r.korisnik, r.token);
+        location.href = posle;
+      } catch (err) {
+        alert(err.message);
+        document.getElementById("v-kod").select();
+        btn.disabled = false;
+      }
+    }
+
+    async function posaljiPonovo() {
+      const btn = document.getElementById("btn-ponovo");
+      btn.disabled = true;
+      try {
+        await api("/auth/kod-ponovo", { metod: "POST", telo: { email: cekaEmail } });
+        alert("Novi kod je poslat. Stari više ne važi.");
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.disabled = false;
+      }
     }
   </script>
 </body>

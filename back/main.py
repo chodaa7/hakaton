@@ -1,18 +1,22 @@
 import hashlib, hmac, os, secrets
 from datetime import timedelta
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy import and_, func, or_
+from sqlalchemy import and_, func, or_, text
 from sqlalchemy.orm import Session
 from database import Base, engine, get_db, SessionLocal
-import models, schemas
+import models, schemas, posta, zastita
 
 DISTRICTS = ["Barajevo", "Čukarica", "Grocka", "Lazarevac", "Mladenovac",
     "Novi Beograd", "Obrenovac", "Palilula", "Rakovica", "Savski venac",
     "Sopot", "Stari grad", "Surčin", "Voždovac", "Vračar", "Zemun", "Zvezdara"]
 
 Base.metadata.create_all(engine)
+# Baze napravljene pre verifikacije emaila nemaju kolonu "verifikovan" — dodaj je
+# (postojeći nalozi se smatraju potvrđenim). create_all ne menja postojeće tabele.
+with engine.begin() as conn:
+    conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS verifikovan BOOLEAN NOT NULL DEFAULT TRUE"))
 
 def seed():
     with SessionLocal() as db:
@@ -27,8 +31,15 @@ def seed():
 seed()
 
 app = FastAPI()
-app.add_middleware(CORSMiddleware, allow_origins=["*"],
-                   allow_methods=["*"], allow_headers=["*"])
+app.middleware("http")(zastita.ogranici_velicinu)
+
+# CORS: API sme da zove samo naš sajt (+ localhost za razvoj). Lista domena iz .env.
+CORS_ORIGINS = [o.strip() for o in os.getenv(
+    "CORS_ORIGINS", "https://bgmaratonforum.online,https://www.bgmaratonforum.online").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS,
+                   allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+                   allow_methods=["GET", "POST", "PUT", "DELETE"],
+                   allow_headers=["Authorization", "Content-Type"])
 
 # ---------- lozinke i tokeni ----------
 def hash_password(p: str) -> str:
@@ -79,24 +90,92 @@ def check_owner(obj, user: models.User):
     if obj.user_id != user.id:
         raise HTTPException(403, "Možeš da menjaš samo svoje objave")
 
-# ---------- prijava ----------
-@app.post("/auth/registracija", response_model=schemas.TokenOut)
-def register(data: schemas.UserCreate, db: Session = Depends(get_db)):
-    if db.query(models.User).filter(models.User.email == data.email).first():
-        raise HTTPException(409, "Nalog sa ovim emailom već postoji")
-    if db.query(models.User).filter(func.lower(models.User.username) == data.username.lower()).first():
-        raise HTTPException(409, "Korisničko ime je zauzeto")
-    user = models.User(username=data.username, ime=data.ime.strip(), email=data.email,
-                       password_hash=hash_password(data.password))
-    db.add(user); db.commit(); db.refresh(user)
-    return new_session(db, user)
+# ---------- verifikacioni kod (šalje ga server, proverava ga server) ----------
+KOD_VAZI_MIN = 10          # kod važi 10 minuta
+KOD_MAX_POKUSAJA = 5       # posle 5 pogrešnih unosa kod se poništava
+KOD_PAUZA_S = 60           # novi kod najranije posle 60 s
 
-@app.post("/auth/prijava", response_model=schemas.TokenOut)
-def login(data: schemas.Login, db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(models.User.email == data.email.strip().lower()).first()
+def kod_hash(user_id: int, kod: str) -> str:
+    return hashlib.sha256(f"{user_id}:{kod}".encode()).hexdigest()
+
+def posalji_novi_kod(db: Session, user: models.User) -> schemas.KodPoslat:
+    K = models.Kod
+    if db.query(K).filter(K.user_id == user.id,
+                          K.created_at > func.now() - timedelta(seconds=KOD_PAUZA_S)).first():
+        raise HTTPException(429, "Kod je upravo poslat. Novi možeš da tražiš za minut.")
+    kod = f"{secrets.randbelow(1_000_000):06d}"
+    rec = db.get(K, user.id) or K(user_id=user.id)
+    rec.kod_hash, rec.pokusaji = kod_hash(user.id, kod), 0
+    rec.created_at, rec.istice = func.now(), func.now() + timedelta(minutes=KOD_VAZI_MIN)
+    db.add(rec)
+    db.flush()
+    posta.posalji_kod(user.email, user.ime, kod)   # ako slanje padne, ništa se ne čuva
+    db.commit()
+    return schemas.KodPoslat(email=user.email)
+
+def po_emailu(db: Session, email: str) -> models.User | None:
+    return db.query(models.User).filter(models.User.email == email.strip().lower()).first()
+
+# ---------- prijava ----------
+@app.post("/auth/registracija", response_model=schemas.KodPoslat)
+def register(data: schemas.UserCreate, request: Request, db: Session = Depends(get_db)):
+    """Pravi nepotvrđen nalog i šalje kod. Token se dobija tek na /auth/potvrdi."""
+    zastita.ogranici(f"reg:{zastita.ip(request)}", 20, 3600, "Previše registracija sa ove adrese")
+    U = models.User
+    # Nepotvrđen nalog ne zauzima email (neko je možda upisao tuđi), a korisničko ime samo 30 min.
+    db.query(U).filter(U.verifikovan.is_(False), or_(
+        U.email == data.email,
+        and_(func.lower(U.username) == data.username.lower(), U.created_at < func.now() - timedelta(minutes=30)),
+    )).delete(synchronize_session=False)
+    if db.query(U).filter(U.email == data.email).first():
+        raise HTTPException(409, "Nalog sa ovim emailom već postoji")
+    if db.query(U).filter(func.lower(U.username) == data.username.lower()).first():
+        raise HTTPException(409, "Korisničko ime je zauzeto")
+    user = U(username=data.username, ime=data.ime.strip(), email=data.email,
+             password_hash=hash_password(data.password), verifikovan=False)
+    db.add(user); db.flush()
+    return posalji_novi_kod(db, user)
+
+@app.post("/auth/prijava", response_model=schemas.KodPoslat)
+def login(data: schemas.Login, request: Request, db: Session = Depends(get_db)):
+    """Proverava lozinku i šalje kod na email. Token se dobija tek na /auth/potvrdi."""
+    email = data.email.strip().lower()
+    zastita.ogranici(f"prijava-ip:{zastita.ip(request)}", 60, 600)
+    zastita.ogranici(f"prijava:{email}", 8, 600, "Previše pokušaja prijave za ovaj nalog")
+    user = po_emailu(db, email)
     if not user or not check_password(data.password, user.password_hash):
         raise HTTPException(401, "Pogrešan email ili lozinka")
+    return posalji_novi_kod(db, user)
+
+@app.post("/auth/potvrdi", response_model=schemas.TokenOut)
+def confirm(data: schemas.Potvrda, request: Request, db: Session = Depends(get_db)):
+    zastita.ogranici(f"potvrdi-ip:{zastita.ip(request)}", 60, 600)
+    user = po_emailu(db, data.email)
+    K = models.Kod
+    rec = user and db.query(K).filter(K.user_id == user.id, K.istice > func.now()).first()
+    if not rec:
+        raise HTTPException(400, "Kod je istekao ili ne postoji. Zatraži novi kod.")
+    if not hmac.compare_digest(rec.kod_hash, kod_hash(user.id, data.kod.strip())):
+        rec.pokusaji += 1
+        ostalo = KOD_MAX_POKUSAJA - rec.pokusaji
+        if ostalo <= 0:
+            db.delete(rec)
+        db.commit()
+        raise HTTPException(400, f"Pogrešan kod. Preostalo pokušaja: {ostalo}" if ostalo > 0
+                                 else "Previše pogrešnih pokušaja. Zatraži novi kod.")
+    db.delete(rec)
+    user.verifikovan = True
+    db.commit()
     return new_session(db, user)
+
+@app.post("/auth/kod-ponovo", response_model=schemas.KodPoslat)
+def resend_code(data: schemas.EmailIn, request: Request, db: Session = Depends(get_db)):
+    """Novi kod — samo ako je već poslat (tj. lozinka je već bila tačna)."""
+    zastita.ogranici(f"ponovo-ip:{zastita.ip(request)}", 30, 3600)
+    user = po_emailu(db, data.email)
+    if not user or not db.get(models.Kod, user.id):
+        raise HTTPException(400, "Prvo se prijavi ili registruj.")
+    return posalji_novi_kod(db, user)
 
 @app.post("/auth/odjava")
 def logout(cred: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)):
