@@ -1,0 +1,38 @@
+# Lepe adrese na Loopii (Apache): /forum umesto /zajednica.html i tako dalje.
+# Linkovi u kodu ostaju .html (da radi i lokalno, bez Apache-a); ovde se
+# .html adrese preusmeravaju na lepe, a lepe se tiho služe iz .html fajlova.
+#
+#   /pocetna  → index.html       (početna)
+#   /forum    → zajednica.html   (forum, ankete, zahtevi)
+#   /prijava  → profil.html      (prijava i registracija)
+#   /nalog    → nalog.html       (moj nalog i moja anketa)
+#   /trka     → prijava.html     (prijava na trku)
+#
+# Spisak mora da se slaže sa STRANE u js/api.js.
+
+Options -MultiViews
+DirectoryIndex index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # 1) Browser je tražio staru .html adresu → pošalji ga na lepu (upit ?... ostaje).
+  #    THE_REQUEST gleda samo pravi zahtev browsera, pa nema petlje sa pravilima ispod.
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+  RewriteRule ^index\.html$ /pocetna [R=302,L]
+  RewriteCond %{THE_REQUEST} \s/+zajednica\.html[\s?] [NC]
+  RewriteRule ^zajednica\.html$ /forum [R=302,L]
+  RewriteCond %{THE_REQUEST} \s/+profil\.html[\s?] [NC]
+  RewriteRule ^profil\.html$ /prijava [R=302,L]
+  RewriteCond %{THE_REQUEST} \s/+nalog\.html[\s?] [NC]
+  RewriteRule ^nalog\.html$ /nalog [R=302,L]
+  RewriteCond %{THE_REQUEST} \s/+prijava\.html[\s?] [NC]
+  RewriteRule ^prijava\.html$ /trka [R=302,L]
+
+  # 2) Lepe adrese se služe iz .html fajlova (adresa u browseru se ne menja).
+  RewriteRule ^pocetna/?$ index.html [L]
+  RewriteRule ^forum/?$ zajednica.html [L]
+  RewriteRule ^prijava/?$ profil.html [L]
+  RewriteRule ^nalog/?$ nalog.html [L]
+  RewriteRule ^trka/?$ prijava.html [L]
+</IfModule>

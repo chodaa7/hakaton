@@ -114,7 +114,14 @@ function kontaktLink(k) {
          : k.tip === "telegram" ? `https://t.me/${encodeURIComponent(ime)}`
          : `tel:${k.vrednost.replace(/[^+0-9]/g, "")}`;
 }
-const ovaStrana = () => location.pathname.split("/").pop() + location.search + location.hash;
+// Lepe adrese na serveru (/forum…, vidi .htaccess) → pravi .html fajl, da ?next= i linkovi rade svuda.
+const STRANE = { "": "index.html", pocetna: "index.html", forum: "zajednica.html",
+    prijava: "profil.html", nalog: "nalog.html", trka: "prijava.html" };
+const trenutniFajl = () => {
+    const deo = location.pathname.replace(/\/+$/, "").split("/").pop();
+    return deo.endsWith(".html") ? deo : (STRANE[deo] || "index.html");
+};
+const ovaStrana = () => trenutniFajl() + location.search + location.hash;
 
 const napraviInicijale = ime => {
     const d = ime.trim().split(/\s+/);

@@ -188,7 +188,7 @@ function prozorNemaAnketu(ovde, opstina) {
 
 // "Javi se": nije ulogovan → prijava; nema anketu → prozor sa linkom na anketu; ima → poruka i zahtev
 async function javiSe(id) {
-    const ovde = location.pathname.split("/").pop() + location.search + `#anketa-${id}`;
+    const ovde = trenutniFajl() + location.search + `#anketa-${id}`;
     if (!jeUlogovan()) return idiNaPrijavu(ovde);
 
     if (mojaAnketa === undefined) {
