@@ -214,10 +214,7 @@ function napraviUserMeni() {
 
     const meni = document.createElement("div");
     meni.className = "user-meni";
-    // Na telefonu su linkovi iz navigacije sakriveni, pa se ponavljaju na vrhu menija.
-    const navLinkovi = [...document.querySelectorAll(".nav-links > a:not(.btn):not(.profil)")]
-        .map(a => `<a class="meni-mob" href="${a.getAttribute("href")}">${esc(a.textContent.trim())}</a>`).join("");
-    meni.innerHTML = navLinkovi + (jeUlogovan()
+    meni.innerHTML = jeUlogovan()
         ? `<a href="nalog.html">Moj nalog</a>
            <a href="nalog.html#anketa">Moja anketa</a>
            <a href="zajednica.html?odeljak=zahtevi">Moji zahtevi <b class="meni-br" id="meni-br"></b></a>
@@ -225,11 +222,50 @@ function napraviUserMeni() {
            <button type="button" onclick="odjaviSe()">Odjavi se</button>`
         : `<a href="profil.html">Prijava</a>
            <a href="profil.html#registracija">Registracija</a>
-           <button type="button" id="temaTekstBtn" onclick="promeniTemu()"></button>`);
+           <button type="button" id="temaTekstBtn" onclick="promeniTemu()"></button>`;
     wrap.appendChild(meni);
 
-    krug.addEventListener("click", e => { e.preventDefault(); meni.classList.toggle("otvoren"); });
+    krug.addEventListener("click", e => {
+        e.preventDefault();
+        document.querySelector(".navbar")?.classList.remove("mob-otvoren");
+        meni.classList.toggle("otvoren");
+    });
     document.addEventListener("click", e => { if (!wrap.contains(e.target)) meni.classList.remove("otvoren"); });
+}
+
+// Telefon: hamburger dugme i padajući panel sa linkovima iz navigacije (pravi se iz postojećeg menija).
+function napraviMobilniMeni() {
+    const nav = document.querySelector(".navbar");
+    const linkovi = nav?.querySelector(".nav-links");
+    if (!linkovi) return;
+
+    const dugme = document.createElement("button");
+    dugme.type = "button";
+    dugme.className = "burger";
+    dugme.setAttribute("aria-label", "Meni");
+    dugme.setAttribute("aria-expanded", "false");
+    dugme.innerHTML = "<span></span><span></span><span></span>";
+    linkovi.appendChild(dugme);
+
+    const panel = document.createElement("div");
+    panel.className = "mob-meni";
+    panel.innerHTML = `<div class="w">${[...linkovi.querySelectorAll(":scope > a:not(.profil)")].map(a =>
+        `<a href="${a.getAttribute("href")}" class="${a.classList.contains("btn") ? "btn btn-red mob-cta" : "mob-link"}${a.classList.contains("active") ? " active" : ""}">${esc(a.textContent.trim())}${a.classList.contains("btn") ? " →" : ""}</a>`
+    ).join("")}</div>`;
+    nav.appendChild(panel);
+
+    const postavi = otvoren => {
+        nav.classList.toggle("mob-otvoren", otvoren);
+        dugme.setAttribute("aria-expanded", String(otvoren));
+    };
+    dugme.addEventListener("click", e => {
+        e.stopPropagation();
+        document.querySelector(".user-meni")?.classList.remove("otvoren");
+        postavi(!nav.classList.contains("mob-otvoren"));
+    });
+    panel.addEventListener("click", e => { if (e.target.closest("a")) postavi(false); });
+    document.addEventListener("click", e => { if (!nav.contains(e.target)) postavi(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") postavi(false); });
 }
 
 // Šalje neulogovanog korisnika na stranicu za prijavu; posle prijave vraća ga na `nazad`.
@@ -263,6 +299,7 @@ async function osveziBrojacZahteva() {
 
 document.addEventListener("DOMContentLoaded", () => {
     napraviUserMeni();
+    napraviMobilniMeni();
     osveziProfilKrug();
     primeniTemu();
     osveziBrojacZahteva();
