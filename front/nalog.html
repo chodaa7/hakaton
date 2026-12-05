@@ -11,12 +11,13 @@
 
   <nav class="navbar">
     <div class="w flex nav-in">
-      <a href="index.html" class="logo"><span class="logo-box">40</span><div><strong>BEOGRADSKI MARATON</strong><small>17–18. APRIL 2027.</small></div></a>
+      <a href="index.html" class="logo"><span class="logo-box">40</span><div><strong>BEOGRADSKI MARATON</strong><small>ZAJEDNICA TRKAČA</small></div></a>
       <div class="nav-links">
         <a href="index.html">POČETNA</a>
-        <a href="index.html#trke">TRKE</a>
-        <a href="index.html#program">PROGRAM</a>
-        <a href="index.html#informacije">INFORMACIJE</a>
+        <a href="zajednica.html">FORUM</a>
+        <a href="index.html#partneri">PARTNERI</a>
+        <a href="index.html#maraton">MARATON</a>
+        <a href="index.html#partneri" class="btn btn-red">NAĐI PARTNERA</a>
         <a href="#" class="profil">?</a>
       </div>
     </div>
@@ -34,6 +35,7 @@
     <div class="w grid-split">
       <div class="side-box">
         <span class="side-eye">PODACI NALOGA</span>
+        <div class="p-row"><small>KORISNIČKO IME (VIDI SE NA FORUMU)</small><strong id="d-user"></strong></div>
         <div class="p-row"><small>IME I PREZIME</small><strong id="d-ime"></strong></div>
         <div class="p-row"><small>EMAIL (VERIFIKOVAN)</small><strong id="d-mail"></strong></div>
         <div class="p-row"><small>STATUS NALOGA</small><strong>Verifikovan</strong></div>
@@ -63,6 +65,99 @@
         </div>
       </div>
     </div>
+
+    <section id="anketa" class="w anketa-sec">
+      <div class="sec-top">
+        <div><span class="eye">— MOJA ANKETA</span><h2>TRAŽIM PARTNERA</h2><p class="desc">Tvoja anketa se prikazuje u forumu, u pododeljku tvoje opštine. Drugi trkači vide tempo, cilj i opis — kontakt ostaje privatan.</p></div>
+        <span id="a-status"></span>
+      </div>
+
+      <div id="a-poruka" class="side-box"><p class="sub-dark m0">Učitavanje…</p></div>
+
+      <div id="a-prikaz" class="anketa-grid hide">
+        <div id="a-karta"></div>
+        <div class="side-box">
+          <span class="side-eye">PRIVATNO • VIDIŠ SAMO TI</span>
+          <div class="p-row"><small>KONTAKT</small><strong id="a-kontakt"></strong></div>
+          <div class="p-row"><small>KO GA VIDI</small><strong>Samo partneri čiji zahtev prihvatiš</strong></div>
+          <div class="p-row"><small>POSLEDNJA IZMENA</small><strong id="a-izmena-vreme"></strong></div>
+          <div class="anketa-dugmad">
+            <button type="button" class="btn btn-red" id="a-izmeni">IZMENI ANKETU</button>
+            <button type="button" class="btn btn-lout" id="a-sakrij"></button>
+            <a class="btn btn-lout" id="a-forum">POGLEDAJ NA FORUMU ↗</a>
+            <a class="btn btn-lout" href="zajednica.html?odeljak=zahtevi">MOJI ZAHTEVI ↗</a>
+            <button type="button" class="btn btn-lout btn-opasno" id="a-obrisi">OBRIŠI ANKETU</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="a-forma-wrap" class="anketa-grid hide">
+        <form id="af" class="reg-form" novalidate>
+          <div class="form-top"><h2 id="af-naslov">NOVA ANKETA</h2><small>DESNO VIDIŠ KAKO ĆE JE VIDETI DRUGI TRKAČI</small></div>
+
+          <div class="f-sec"><span>GDE I KAKO TRČIŠ</span></div>
+          <div class="f-row">
+            <div><label for="af-opstina">OPŠTINA *</label><select id="af-opstina" required><option value="">Izaberi opštinu</option></select></div>
+            <div>
+              <label for="af-min">TEMPO *</label>
+              <div class="tempo-row">
+                <input id="af-min" type="number" min="2" max="12" placeholder="5" required>
+                <b>:</b>
+                <select id="af-sek" aria-label="sekunde"></select>
+                <span>/km</span>
+              </div>
+            </div>
+          </div>
+          <span class="hint">Lagano 6:30+ • umereno 5:30–6:30 • brzo ispod 5:00</span>
+          <div class="f-row">
+            <div><label for="af-cilj">CILJ *</label>
+              <select id="af-cilj" required>
+                <option value="polumaraton">Polumaraton</option><option value="maraton">Maraton</option>
+                <option value="10K">10K</option><option value="rekreativno">Rekreativno trčanje</option>
+              </select></div>
+            <div><label>KADA TRČIŠ</label>
+              <div class="chips" id="af-termini">
+                <label class="chip"><input type="checkbox" value="jutro"><span>Jutro</span></label>
+                <label class="chip"><input type="checkbox" value="popodne"><span>Popodne</span></label>
+                <label class="chip"><input type="checkbox" value="veče"><span>Veče</span></label>
+                <label class="chip"><input type="checkbox" value="vikend"><span>Vikend</span></label>
+              </div></div>
+          </div>
+
+          <div class="f-sec"><span>O TEBI</span></div>
+          <div class="f-row">
+            <div><label for="af-godine">GODINE *</label><input id="af-godine" type="number" min="14" max="90" required></div>
+            <div><label>POL *</label>
+              <div class="chips" id="af-pol">
+                <label class="chip"><input type="radio" name="pol" value="muški" required><span>Muški</span></label>
+                <label class="chip"><input type="radio" name="pol" value="ženski"><span>Ženski</span></label>
+                <label class="chip"><input type="radio" name="pol" value="ne navodim"><span>Ne navodim</span></label>
+              </div></div>
+          </div>
+          <div><label for="af-opis">O MENI</label>
+            <textarea id="af-opis" rows="4" maxlength="1000" placeholder="Gde najčešće trčiš, kakav trening tražiš, koliko puta nedeljno…"></textarea>
+            <span class="hint"><span id="af-brojac">0</span> / 1000</span></div>
+
+          <div class="f-sec"><span>KONTAKT</span></div>
+          <div class="f-row">
+            <div><label for="af-ktip">KAKO DA TE KONTAKTIRAJU *</label>
+              <select id="af-ktip"><option value="instagram">Instagram</option><option value="telegram">Telegram</option><option value="telefon">Telefon</option></select></div>
+            <div><label for="af-kontakt" id="af-klabel">INSTAGRAM *</label><input id="af-kontakt" required maxlength="100"></div>
+          </div>
+          <span class="hint">🔒 Kontakt ne vidi niko dok ne prihvatiš zahtev za trening (ili dok tvoj zahtev ne bude prihvaćen).</span>
+
+          <p class="form-greska hide" id="af-greska"></p>
+          <div class="btns">
+            <button class="btn btn-red" id="af-sacuvaj">SAČUVAJ ANKETU →</button>
+            <button type="button" class="btn btn-lout" id="af-otkazi">OTKAŽI</button>
+          </div>
+        </form>
+        <div class="pregled">
+          <span class="side-eye">PREGLED</span>
+          <div id="af-pregled"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -70,36 +165,6 @@
   </footer>
 
   <script src="js/api.js"></script>
-  <script>
-    const ime = localStorage.getItem("ulogovanKorisnik");
-    const mail = localStorage.getItem("aktivanEmail") || "";
-    if (!ime) location.href = "profil.html";
-
-    document.getElementById("n-ime").textContent = ime.toUpperCase();
-    document.getElementById("d-ime").textContent = ime;
-    document.getElementById("n-mail").textContent = document.getElementById("d-mail").textContent = mail;
-
-    const prijava = JSON.parse(localStorage.getItem("prijavaTrka_" + mail) || "null");
-    if (prijava) {
-      document.getElementById("nema-prijave").classList.add("hide");
-      document.getElementById("ima-prijava").classList.remove("hide");
-      document.getElementById("st-badge").classList.remove("hide");
-      document.getElementById("t-start").textContent = prijava.start;
-      document.getElementById("t-naziv").textContent = prijava.naziv;
-      document.getElementById("t-broj").textContent = prijava.broj;
-      document.getElementById("t-zona").textContent = prijava.zona;
-      document.getElementById("t-majica").textContent = prijava.majica;
-    }
-
-    function obrisiNalog() {
-      if (!confirm("Da li si siguran da želiš trajno da obrišeš nalog?")) return;
-      const baza = JSON.parse(localStorage.getItem("nalogBaza") || "{}");
-      delete baza[mail];
-      localStorage.setItem("nalogBaza", JSON.stringify(baza));
-      localStorage.removeItem("prijavaTrka_" + mail);
-      izlogujKorisnika();
-      location.href = "profil.html";
-    }
-  </script>
+  <script src="js/nalog.js"></script>
 </body>
 </html>

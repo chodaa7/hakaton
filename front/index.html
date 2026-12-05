@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>40. Beogradski maraton 2027</title>
+  <title>Zajednica trkača — 40. Beogradski maraton 2027</title>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -11,13 +11,13 @@
 
   <nav class="navbar">
     <div class="w flex nav-in">
-      <a href="index.html" class="logo"><span class="logo-box">40</span><div><strong>BEOGRADSKI MARATON</strong><small>17–18. APRIL 2027.</small></div></a>
+      <a href="index.html" class="logo"><span class="logo-box">40</span><div><strong>BEOGRADSKI MARATON</strong><small>ZAJEDNICA TRKAČA</small></div></a>
       <div class="nav-links">
         <a href="index.html" class="active">POČETNA</a>
-        <a href="#trke">TRKE</a>
-        <a href="#program">PROGRAM</a>
-        <a href="#informacije">INFORMACIJE</a>
-        <a href="prijava.html" class="btn btn-red">PRIJAVI SE</a>
+        <a href="zajednica.html">FORUM</a>
+        <a href="#partneri">PARTNERI</a>
+        <a href="#maraton">MARATON</a>
+        <a href="#partneri" class="btn btn-red">NAĐI PARTNERA</a>
         <a href="#" class="profil">?</a>
       </div>
     </div>
@@ -26,120 +26,117 @@
   <header class="hero">
     <div class="w grid-hero">
       <div>
-        <div class="hero-meta"><span class="badge">40. IZDANJE</span><span>17–18. APRIL 2027. • BEOGRAD</span></div>
-        <h1>BEOGRAD<br>JE STAZA<span class="red">.</span></h1>
-        <p class="hero-lead">Maraton, polumaraton i 10K kroz srce grada. Pridruži se jubilarnom 40. izdanju Beogradskog maratona i osvoji svoj Trg Republike.</p>
-        <div class="btns"><a href="prijava.html" class="btn btn-red">PRIJAVI SE →</a><a href="#trke" class="btn btn-out">ISTRAŽI TRKE</a></div>
+        <div class="hero-meta"><span class="badge">FORUM TRKAČA</span><span>40. BEOGRADSKI MARATON • 17–18. APRIL 2027.</span></div>
+        <h1>NE TRČI<br>SAM<span class="red">.</span></h1>
+        <p class="hero-lead">Mesto gde se beogradski trkači upoznaju. Nađi partnera za trening u svom kraju, razmeni savete na forumu i stigni spreman na start jubilarnog maratona.</p>
+        <div class="btns"><a href="#partneri" class="btn btn-red">NAĐI PARTNERA →</a><a href="zajednica.html" class="btn btn-out">UĐI NA FORUM</a></div>
+        <div class="hero-live">
+          <span><i class="live-dot"></i><strong id="st-ankete">—</strong> ANKETA</span>
+          <span><strong id="st-opstine">—</strong> / 17 OPŠTINA</span>
+          <span><strong id="st-teme">—</strong> TEMA NA FORUMU</span>
+        </div>
       </div>
 
       <div class="cd-card">
         <div class="cd-head flex"><span>DO STARTA MARATONA</span><span>NEDELJA • 08:00</span></div>
         <div class="cd-grid">
-          <div><strong id="d">135</strong><small>DANA</small></div>
-          <div><strong id="h">10</strong><small>SATI</small></div>
-          <div><strong id="m">20</strong><small>MINUTA</small></div>
-          <div><strong id="s">25</strong><small>SEKUNDI</small></div>
+          <div><strong id="d">—</strong><small>DANA</small></div>
+          <div><strong id="h">—</strong><small>SATI</small></div>
+          <div><strong id="m">—</strong><small>MINUTA</small></div>
+          <div><strong id="s">—</strong><small>SEKUNDI</small></div>
         </div>
-        <div class="cd-dist grid-3">
-          <div><strong>42,195</strong><small>MARATON</small></div>
-          <div><strong>21,1</strong><small>POLUMARATON</small></div>
-          <div><strong>10</strong><small>10K TRKA</small></div>
-        </div>
+        <form id="pick" class="cd-pick">
+          <label for="opstina">GDE TRČIŠ?</label>
+          <div class="pick-row">
+            <select id="opstina" required><option value="">Izaberi opštinu</option></select>
+            <button class="btn btn-red">TRAŽI →</button>
+          </div>
+          <small>Dovoljno vremena za ozbiljan plan. Još je lakše u društvu.</small>
+        </form>
       </div>
     </div>
   </header>
 
   <div class="red-strip">
-    <div class="track">
-      <span>TRG REPUBLIKE &nbsp;•&nbsp; 17–18. APRIL 2027. &nbsp;•&nbsp; 40. IZDANJE &nbsp;•&nbsp; 42,195 KM &nbsp;•&nbsp; 21,1 KM &nbsp;•&nbsp; 10 KM &nbsp;•&nbsp; </span>
-      <span>TRG REPUBLIKE &nbsp;•&nbsp; 17–18. APRIL 2027. &nbsp;•&nbsp; 40. IZDANJE &nbsp;•&nbsp; 42,195 KM &nbsp;•&nbsp; 21,1 KM &nbsp;•&nbsp; 10 KM &nbsp;•&nbsp; </span>
-      <span>TRG REPUBLIKE &nbsp;•&nbsp; 17–18. APRIL 2027. &nbsp;•&nbsp; 40. IZDANJE &nbsp;•&nbsp; 42,195 KM &nbsp;•&nbsp; 21,1 KM &nbsp;•&nbsp; 10 KM &nbsp;•&nbsp; </span>
-      <span>TRG REPUBLIKE &nbsp;•&nbsp; 17–18. APRIL 2027. &nbsp;•&nbsp; 40. IZDANJE &nbsp;•&nbsp; 42,195 KM &nbsp;•&nbsp; 21,1 KM &nbsp;•&nbsp; 10 KM &nbsp;•&nbsp; </span>
-      <span>TRG REPUBLIKE &nbsp;•&nbsp; 17–18. APRIL 2027. &nbsp;•&nbsp; 40. IZDANJE &nbsp;•&nbsp; 42,195 KM &nbsp;•&nbsp; 21,1 KM &nbsp;•&nbsp; 10 KM &nbsp;•&nbsp; </span>
-      <span>TRG REPUBLIKE &nbsp;•&nbsp; 17–18. APRIL 2027. &nbsp;•&nbsp; 40. IZDANJE &nbsp;•&nbsp; 42,195 KM &nbsp;•&nbsp; 21,1 KM &nbsp;•&nbsp; 10 KM &nbsp;•&nbsp; </span>
+    <div class="track" id="traka">
+      <span>BEOGRAD TRČI ZAJEDNO &nbsp;•&nbsp; 17 OPŠTINA &nbsp;•&nbsp; JEDAN CILJ: TRG REPUBLIKE &nbsp;•&nbsp; </span>
+      <span>BEOGRAD TRČI ZAJEDNO &nbsp;•&nbsp; 17 OPŠTINA &nbsp;•&nbsp; JEDAN CILJ: TRG REPUBLIKE &nbsp;•&nbsp; </span>
     </div>
   </div>
 
-  <section id="informacije" class="sec-light">
-    <div class="w grid-split">
-      <div><span class="eye">— BEOGRAD • 40. IZDANJE</span><h2>GRAD KOJI<br>TRČI.</h2></div>
-      <div>
-        <p class="lead-dark">Beogradski maraton nije samo trka. To je dan kada centar grada postane staza, a svaki ćošak — navijačka tribina. Od prvog starta do poslednjeg finišera.</p>
-        <p class="sub-dark">Jubilarno 40. izdanje okuplja trkače iz celog sveta na tri distance. Bilo da napadaš lični rekord ili prvi put staješ na startnu liniju, Beograd te čeka istom energijom — glasno, iskreno i do poslednjeg kilometra.</p>
-        <div class="stats grid-3">
-          <div><small>IZDANJE</small><strong>40.</strong></div>
-          <div><small>TRKE</small><strong>3</strong></div>
-          <div><small>DANA</small><strong>2</strong></div>
-        </div>
+  <section id="forum" class="sec-light">
+    <div class="w">
+      <div class="sec-top">
+        <div><span class="eye">— FORUM</span><h2>GDE SE TRKAČI<br>DOGOVARAJU</h2><p class="desc">Dva odeljka, jedna zajednica. Pitaj, posavetuj, pohvali se treningom — ili nađi nekoga ko trči tvojim tempom.</p></div>
+        <a href="zajednica.html" class="btn btn-lout">SVI ODELJCI →</a>
+      </div>
+      <div class="grid-2 gap">
+        <article class="card board-card">
+          <div>
+            <div class="card-head flex"><span>01 / ODELJAK</span><span class="pill">OPŠTA DISKUSIJA</span></div>
+            <div class="num"><strong id="br-tema">—</strong><span id="br-tema-lbl">TEMA</span></div>
+            <h3>RAZGOVORI O TRČANJU</h3>
+            <p>Treninzi, oprema, ishrana, povrede, staza maratona. Sve što te zanima pre starta — i posle cilja.</p>
+            <div class="t-list" id="lista-tema"></div>
+          </div>
+          <div class="card-ft flex"><span id="akt-tema">&nbsp;</span><a href="zajednica.html?odeljak=opsta">UĐI U ODELJAK ↗</a></div>
+        </article>
+        <article class="card board-card">
+          <div>
+            <div class="card-head flex"><span>02 / ODELJAK</span><span class="pill pill-red">TRAŽENJE PARTNERA</span></div>
+            <div class="num"><strong id="br-anketa">—</strong><span id="br-anketa-lbl">ANKETA</span></div>
+            <h3>PARTNERI ZA TRENING</h3>
+            <p>Pododeljak za svaku od 17 beogradskih opština. Napravi anketu sa svojim tempom i terminima, i neka te komšije pronađu.</p>
+            <div class="t-list" id="lista-top"></div>
+          </div>
+          <div class="card-ft flex"><span id="akt-anketa">&nbsp;</span><a href="#partneri">SVE OPŠTINE ↗</a></div>
+        </article>
       </div>
     </div>
   </section>
 
-  <hr class="sep">
-
-  <section id="trke" class="sec-light">
+  <section id="partneri" class="sec-dark">
     <div class="w">
       <div class="sec-top">
-        <div><span class="eye">— TRKE 2027.</span><h2>IZABERI SVOJU<br>DISTANCU</h2><p class="desc">Tri trke, tri nivoa izazova i isti cilj — Trg Republike. Sve distance dele startnu zonu, atmosferu i grad koji navija.</p></div>
-        <a href="prijava.html" class="btn btn-lout">SVE O TRKAMA</a>
-      </div>
-      <div class="grid-3 gap">
-        <article class="card"><div class="card-head flex"><span>01 / NEDELJA</span><span class="pill">START 08:00</span></div><div class="num"><strong>42,195</strong><span>KM</span></div><h3>MARATON</h3><p>Ceo grad u jednom krugu: od Trga Republike, preko Ade i Novog Beograda, nazad do cilja.</p><div class="card-ft flex"><span>18. april 2027.</span><a href="prijava.html">DETALJI ↗</a></div></article>
-        <article class="card"><div class="card-head flex"><span>02 / SUBOTA</span><span class="pill">START 09:00</span></div><div class="num"><strong>21,1</strong><span>KM</span></div><h3>POLUMARATON</h3><p>Najbrža ruta kroz grad: Bulevar kralja Aleksandra, Savski trg, Most na Adi i Brankov most.</p><div class="card-ft flex"><span>17. april 2027.</span><a href="prijava.html">DETALJI ↗</a></div></article>
-        <article class="card"><div class="card-head flex"><span>03 / SUBOTA</span><span class="pill">START 18:00</span></div><div class="num"><strong>10</strong><span>KM</span></div><h3>10K TRKA</h3><p>Večernja trka kroz centar Beograda — najbrži uvod u maratonski vikend.</p><div class="card-ft flex"><span>17. april 2027.</span><a href="prijava.html">DETALJI ↗</a></div></article>
-      </div>
-    </div>
-  </section>
-
-  <section id="staza" class="sec-dark">
-    <div class="w">
-      <div class="sec-top">
-        <div><span class="eye">— STAZA</span><h2>GRAD OTVOREN<br>ZA TRČANJE</h2><p class="desc muted">Ravna, brza i široka staza vodi te kroz istorijski centar, preko Mosta na Adi i kroz Novi Beograd. Sedam kilometarskih orijentira koji pričaju priču grada.</p></div>
-        <a href="prijava.html" class="btn btn-out">DETALJI STAZA →</a>
+        <div><span class="eye">— PARTNERI • 17 OPŠTINA</span><h2>TRČI U<br>SVOM KRAJU</h2><p class="desc muted">Izaberi opštinu i pogledaj ko već trči oko tebe. Nema ankete u tvom kraju? Napravi prvu — neko sigurno čeka isto što i ti.</p></div>
+        <a href="nalog.html#anketa" data-nalog="registracija" class="btn btn-red">NAPRAVI ANKETU →</a>
       </div>
       <div class="grid-route">
         <div class="route-img">
-          <img src="https://images.unsplash.com/photo-1580834341580-8c17a3a630ca?auto=format&fit=crop&w=1000&q=80" alt="Beograd staza">
-          <div class="route-badge"><strong>TRG REPUBLIKE</strong><small>START I CILJ • 0 KM</small></div>
+          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Belgrade_iz_balona.jpg/1280px-Belgrade_iz_balona.jpg" alt="Beograd iz vazduha: Ada Ciganlija, Sava i Novi Beograd" title="Foto: Wikimedia Commons — Belgrade iz balona">
+          <div class="route-badge"><strong id="top-ime">BEOGRAD</strong><small id="top-br">NAJAKTIVNIJA OPŠTINA</small></div>
         </div>
-        <div class="route-list">
-          <div class="r-row"><span>0 km</span><strong>TRG REPUBLIKE</strong><small>Start i cilj svih trka</small></div>
-          <div class="r-row"><span>5 km</span><strong>SAVSKI TRG</strong><small>Prelazak preko Save</small></div>
-          <div class="r-row"><span>11 km</span><strong>MOST NA ADI</strong><small>Najviša tačka staze</small></div>
-          <div class="r-row"><span>21 km</span><strong>NOVI BEOGRAD</strong><small>Bulevar Mihajla Pupina</small></div>
-          <div class="r-row"><span>31 km</span><strong>GANDIJEVA</strong><small>Zapadni deo grada</small></div>
-          <div class="r-row"><span>37 km</span><strong>BRANKOV MOST</strong><small>Povratak u centar</small></div>
-          <div class="r-row"><span>42,195 km</span><strong>TRG REPUBLIKE</strong><small>Cilj maratona</small></div>
-        </div>
+        <div class="d-list" id="opstine"></div>
       </div>
     </div>
   </section>
 
-  <section id="program" class="sec-light">
+  <section id="ankete" class="sec-gray">
     <div class="w">
       <div class="sec-top">
-        <div><span class="eye">— PROGRAM</span><h2>DVA DANA,<br>TRI STARTA</h2><p class="desc">EXPO, preuzimanje startnih paketa i trke u subotu i nedelju. Sve na jednom mestu — od prvog paketa do poslednje medalje.</p></div>
-        <a href="prijava.html" class="btn btn-lout">CEO PROGRAM →</a>
+        <div><span class="eye">— NOVE ANKETE</span><h2>TRAŽE PARTNERA<br>UPRAVO SADA</h2><p class="desc">Najnovije ankete iz svih opština. Javi se nekome čiji ti tempo odgovara — prvi zajednički trening je najteži korak.</p></div>
+        <a href="zajednica.html" class="btn btn-lout">SVE ANKETE →</a>
       </div>
-      <div class="days">
-        <div class="day"><small>ČETVRTAK</small><h3>15. APRIL</h3><div class="ev"><span>12:00–22:00</span><div><strong>EXPO i preuzimanje startnih paketa</strong><p>Beogradski sajam, Hala 4</p></div></div></div>
-        <div class="day"><small>PETAK</small><h3>16. APRIL</h3><div class="ev"><span>12:00–22:00</span><div><strong>EXPO i preuzimanje startnih paketa</strong><p>Beogradski sajam, Hala 4</p></div></div></div>
-        <div class="day"><small>SUBOTA</small><h3>17. APRIL</h3><div class="ev"><span>09:00</span><div><strong>Start polumaratona i štafeta</strong><p>21,1 km</p></div></div><div class="ev"><span>14:00</span><div><strong>Poslednji termin za preuzimanje 10K paketa</strong><p>Beogradski sajam, Hala 4</p></div></div><div class="ev"><span>18:00</span><div><strong>Start 10K trke</strong><p>10 km</p></div></div></div>
-        <div class="day"><small>NEDELJA</small><h3>18. APRIL</h3><div class="ev"><span>08:00</span><div><strong>Start maratona</strong><p>42,195 km</p></div></div><div class="ev"><span>14:00</span><div><strong>Zatvaranje cilja</strong><p>Poslednji trkači na stazi</p></div></div></div>
-      </div>
+      <div class="grid-3 gap" id="lista-anketa"></div>
     </div>
   </section>
 
-  <hr class="sep">
-
-  <section id="novosti" class="sec-gray">
+  <section id="maraton" class="sec-light">
     <div class="w">
-      <span class="eye">— NOVOSTI</span>
-      <h2 class="mb">SA STAZE I IZ GRADA</h2>
+      <div class="sec-top">
+        <div><span class="eye">— ZAJEDNIČKI CILJ • 40. IZDANJE</span><h2>ZAJEDNO DO<br>TRGA REPUBLIKE</h2><p class="desc">Tri trke, dva dana i jedan grad koji trči. Izaberi distancu, nađi ekipu sa istim ciljem i pripremajte se zajedno.</p></div>
+        <a href="prijava.html" class="btn btn-lout">PRIJAVA NA TRKU →</a>
+      </div>
       <div class="grid-3 gap">
-        <article class="card news"><div class="card-head flex"><span class="red">GRAD</span><span>NOVEMBAR 2026.</span></div><h3>BEOGRAD DOMAĆIN EVROPSKOG PRVENSTVA U TRČANJU 2027.</h3><p>Uz jubilarni 40. Beogradski maraton, glavni grad Srbije 2027. godine ugostiće i Evropsko prvenstvo u trčanju. Dva događaja, jedan vikend i evropska elita na ulicama Beograda.</p></article>
-        <article class="card news"><div class="card-head flex"><span class="red">SERIJA</span><span>NOVEMBAR 2026.</span></div><h3>BEOGRADSKI POLUMARATON ULAZI U SUPERHALFS EUROPA</h3><p>Od 2027. Beograd je deo nove serije šest evropskih polumaratona, uz Napulj, Varšavu, Beč, Rigu i Stokholm. Trkači iz celog sveta sada imaju još jedan razlog da stignu na Trg Republike.</p></article>
-        <article class="card news"><div class="card-head flex"><span class="red">PRIJAVE</span><span>OKTOBAR 2026.</span></div><h3>PRIJAVE ZA JUBILARNO 40. IZDANJE SU OTVORENE</h3><p>Izaberi maraton, polumaraton ili 10K, popuni prijavu i pridruži se generaciji koja će istrčati 40. Beogradski maraton. Broj mesta po distancama je ograničen.</p></article>
+        <article class="card"><div class="card-head flex"><span>01 / NEDELJA 18. APRIL</span><span class="pill">START 08:00</span></div><div class="num"><strong>42,195</strong><span>KM</span></div><h3>MARATON</h3><p>Ceo grad u jednom krugu: od Trga Republike, preko Ade i Novog Beograda, nazad do cilja.</p><div class="card-ft flex"><a href="#partneri">NAĐI EKIPU ↗</a><a href="prijava.html">PRIJAVI SE ↗</a></div></article>
+        <article class="card"><div class="card-head flex"><span>02 / SUBOTA 17. APRIL</span><span class="pill">START 09:00</span></div><div class="num"><strong>21,1</strong><span>KM</span></div><h3>POLUMARATON</h3><p>Najbrža ruta kroz grad: Bulevar kralja Aleksandra, Savski trg, Most na Adi i Brankov most.</p><div class="card-ft flex"><a href="#partneri">NAĐI EKIPU ↗</a><a href="prijava.html">PRIJAVI SE ↗</a></div></article>
+        <article class="card"><div class="card-head flex"><span>03 / SUBOTA 17. APRIL</span><span class="pill">START 18:00</span></div><div class="num"><strong>10</strong><span>KM</span></div><h3>10K TRKA</h3><p>Večernja trka kroz centar Beograda — najbrži uvod u maratonski vikend.</p><div class="card-ft flex"><a href="#partneri">NAĐI EKIPU ↗</a><a href="prijava.html">PRIJAVI SE ↗</a></div></article>
+      </div>
+      <div class="days mt-48">
+        <div class="day"><small>ČETVRTAK</small><h3>15. APRIL</h3><div class="ev"><span>12:00–22:00</span><div><strong>EXPO i preuzimanje startnih paketa</strong><p>Beogradski sajam, Hala 4</p></div></div></div>
+        <div class="day"><small>PETAK</small><h3>16. APRIL</h3><div class="ev"><span>12:00–22:00</span><div><strong>EXPO i preuzimanje startnih paketa</strong><p>Beogradski sajam, Hala 4</p></div></div></div>
+        <div class="day"><small>SUBOTA</small><h3>17. APRIL</h3><div class="ev"><span>09:00</span><div><strong>Start polumaratona i štafeta</strong><p>21,1 km</p></div></div><div class="ev"><span>18:00</span><div><strong>Start 10K trke</strong><p>10 km</p></div></div></div>
+        <div class="day"><small>NEDELJA</small><h3>18. APRIL</h3><div class="ev"><span>08:00</span><div><strong>Start maratona</strong><p>42,195 km</p></div></div><div class="ev"><span>14:00</span><div><strong>Zatvaranje cilja</strong><p>Poslednji trkači na stazi</p></div></div></div>
       </div>
     </div>
   </section>
@@ -147,27 +144,21 @@
   <section class="cta">
     <div class="bg-40">40</div>
     <div class="w flex cta-in">
-      <div><span class="cta-sub">40. IZDANJE • 17–18. APRIL 2027.</span><h2>TVOJE MESTO<br>NA STARTU</h2><p>Prijavi se za maraton, polumaraton ili 10K. Broj mesta je ograničen, a startni paket te čeka na EXPO-u u Beogradskom sajmu.</p></div>
-      <div class="btns"><a href="prijava.html" class="btn btn-white">PRIJAVI SE →</a><a href="#kontakt" class="btn btn-rout">KONTAKT</a></div>
+      <div><span class="cta-sub">17 OPŠTINA • JEDAN CILJ • 17–18. APRIL 2027.</span><h2>TVOJ PARTNER JE<br>MOŽDA U KOMŠILUKU</h2><p>Napravi anketu za dva minuta: tempo, kraj grada i kada trčiš. Ostalo prepusti zajednici.</p></div>
+      <div class="btns"><a href="nalog.html#anketa" data-nalog="registracija" class="btn btn-white">NAPRAVI ANKETU →</a><a href="zajednica.html" class="btn btn-rout">UĐI NA FORUM</a></div>
     </div>
   </section>
 
   <footer id="kontakt" class="footer">
     <div class="w ft-grid">
-      <div><a href="index.html" class="logo"><span class="logo-box">40</span><strong class="white">BEOGRADSKI MARATON</strong></a><p class="ft-desc">40. izdanje Beogradskog maratona. Tri trke, dva dana i jedan grad koji trči — 17. i 18. aprila 2027. na Trgu Republike.</p><small class="ft-loc">17–18. APRIL 2027. • BEOGRAD</small></div>
-      <div class="ft-col"><h4>ISTRAŽI</h4><a href="index.html">Početna</a><a href="#trke">Trke</a><a href="#program">Program</a><a href="prijava.html">Prijavi se</a><a href="#informacije">Informacije</a></div>
-      <div class="ft-col"><h4>KONTAKT</h4><p>info@beogradskimaraton.rs</p><p>Trg Republike, Beograd</p><p>Republika Srbija</p><small class="ft-note">Start i cilj svih trka nalaze se u pešačkoj zoni centra grada.</small></div>
+      <div><a href="index.html" class="logo"><span class="logo-box">40</span><strong class="white">BEOGRADSKI MARATON</strong></a><p class="ft-desc">Zajednica trkača 40. Beogradskog maratona. Forum, partneri za trening u 17 opština i jedan zajednički cilj — Trg Republike, 17. i 18. aprila 2027.</p><small class="ft-loc">17–18. APRIL 2027. • BEOGRAD</small></div>
+      <div class="ft-col"><h4>ISTRAŽI</h4><a href="index.html">Početna</a><a href="zajednica.html">Forum</a><a href="#partneri">Partneri za trening</a><a href="#maraton">Maraton</a><a href="prijava.html">Prijava na trku</a></div>
+      <div class="ft-col"><h4>KONTAKT</h4><p>info@beogradskimaraton.rs</p><p>Trg Republike, Beograd</p><p>Republika Srbija</p><small class="ft-note">Budi fer prema drugima na forumu. Prvi zajednički trening zakažite na javnom mestu.</small></div>
     </div>
-    <div class="w flex ft-bot"><span>© 2026 BEOGRADSKI MARATON. SVA PRAVA ZADRŽANA.</span><span>ORGANIZATOR: BEOGRADSKI MARATON D.O.O.</span></div>
+    <div class="w flex ft-bot"><span>© 2026 BEOGRADSKI MARATON. SVA PRAVA ZADRŽANA.</span><span>ZAJEDNICA TRKAČA BEOGRADA</span></div>
   </footer>
 
   <script src="js/api.js"></script>
-  <script>
-    const t = new Date("2027-04-18T08:00:00");
-    setInterval(() => {
-      const x = Math.max(0, t - new Date());
-      [d.textContent, h.textContent, m.textContent, s.textContent] = [Math.floor(x / 864e5), String(Math.floor(x / 36e5 % 24)).padStart(2, 0), String(Math.floor(x / 6e4 % 60)).padStart(2, 0), String(Math.floor(x / 1e3 % 60)).padStart(2, 0)];
-    }, 1000);
-  </script>
+  <script src="js/pocetna.js"></script>
 </body>
 </html>
