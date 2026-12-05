@@ -12,6 +12,12 @@ function prikaziNalog(k) {
     $("n-mail").textContent = $("d-mail").textContent = k.email;
     $("d-ime").textContent = k.ime;
     $("d-user").textContent = k.username;
+    const ULOGE = {
+        admin: 'Admin <a href="admin.html" class="link-dugme">ADMINISTRACIJA →</a>',
+        moderator: 'Moderator <a href="admin.html" class="link-dugme">ADMINISTRACIJA →</a>',
+    };
+    $("d-uloga").innerHTML = ULOGE[k.uloga] || "Član";
+    if (k.uloga) localStorage.setItem("uloga", k.uloga);
 }
 
 async function obrisiNalog() {
@@ -186,7 +192,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!jeUlogovan()) return;
 
     // ono što već znamo lokalno, dok server ne odgovori
-    prikaziNalog({ ime: localStorage.getItem("ulogovanKorisnik") || "Trkač", email: localStorage.getItem("aktivanEmail") || "",
+    prikaziNalog({ uloga: localStorage.getItem("uloga"), ime: localStorage.getItem("ulogovanKorisnik") || "Trkač", email: localStorage.getItem("aktivanEmail") || "",
                    username: localStorage.getItem("korisnickoIme") || "" });
 
     // forma: sekunde 00–55, događaji
