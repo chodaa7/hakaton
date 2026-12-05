@@ -17,17 +17,18 @@ DirectoryIndex index.html
   RewriteEngine On
 
   # 1) Browser je tražio staru .html adresu → pošalji ga na lepu (upit ?... ostaje).
+  #    Pun https:// jer Loopia proxy Apache-u javlja http, pa bi relativna adresa vodila na http.
   #    THE_REQUEST gleda samo pravi zahtev browsera, pa nema petlje sa pravilima ispod.
   RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
-  RewriteRule ^index\.html$ /pocetna [R=302,L]
+  RewriteRule ^index\.html$ https://%{HTTP_HOST}/pocetna [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+zajednica\.html[\s?] [NC]
-  RewriteRule ^zajednica\.html$ /forum [R=302,L]
+  RewriteRule ^zajednica\.html$ https://%{HTTP_HOST}/forum [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+profil\.html[\s?] [NC]
-  RewriteRule ^profil\.html$ /prijava [R=302,L]
+  RewriteRule ^profil\.html$ https://%{HTTP_HOST}/prijava [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+nalog\.html[\s?] [NC]
-  RewriteRule ^nalog\.html$ /nalog [R=302,L]
+  RewriteRule ^nalog\.html$ https://%{HTTP_HOST}/nalog [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+prijava\.html[\s?] [NC]
-  RewriteRule ^prijava\.html$ /trka [R=302,L]
+  RewriteRule ^prijava\.html$ https://%{HTTP_HOST}/trka [R=302,L]
 
   # 2) Lepe adrese se služe iz .html fajlova (adresa u browseru se ne menja).
   RewriteRule ^pocetna/?$ index.html [L]
