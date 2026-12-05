@@ -189,25 +189,13 @@ function prozor({ eye = "", naslov, tekst, sadrzaj = "", dugmad = [] }) {
     return zatvori;
 }
 
-// ---------- navigacija: profil krug, meni, tema ----------
+// ---------- navigacija: profil krug, meni ----------
 function osveziProfilKrug() {
     const krug = document.querySelector(".profil");
     if (!krug) return;
     const ime = jeUlogovan() && localStorage.getItem("ulogovanKorisnik");
     krug.textContent = ime ? napraviInicijale(ime) : "?";
     krug.classList.toggle("ulogovan", !!ime);
-}
-
-function primeniTemu() {
-    const svetla = localStorage.getItem("tema") === "light";
-    document.body.classList.toggle("light", svetla);
-    const btn = document.getElementById("temaTekstBtn");
-    if (btn) btn.textContent = svetla ? "Dark mode" : "White mode";
-}
-
-function promeniTemu() {
-    localStorage.setItem("tema", localStorage.getItem("tema") === "light" ? "dark" : "light");
-    primeniTemu();
 }
 
 function napraviUserMeni() {
@@ -225,11 +213,9 @@ function napraviUserMeni() {
         ? `<a href="nalog.html">Moj nalog</a>
            <a href="nalog.html#anketa">Moja anketa</a>
            <a href="zajednica.html?odeljak=zahtevi">Moji zahtevi <b class="meni-br" id="meni-br"></b></a>
-           <button type="button" id="temaTekstBtn" onclick="promeniTemu()"></button>
            <button type="button" onclick="odjaviSe()">Odjavi se</button>`
         : `<a href="profil.html">Prijava</a>
-           <a href="profil.html#registracija">Registracija</a>
-           <button type="button" id="temaTekstBtn" onclick="promeniTemu()"></button>`;
+           <a href="profil.html#registracija">Registracija</a>`;
     wrap.appendChild(meni);
 
     krug.addEventListener("click", e => {
@@ -308,6 +294,6 @@ document.addEventListener("DOMContentLoaded", () => {
     napraviUserMeni();
     napraviMobilniMeni();
     osveziProfilKrug();
-    primeniTemu();
+    localStorage.removeItem("tema"); // stara opcija svetle teme je uklonjena
     osveziBrojacZahteva();
 });

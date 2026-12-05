@@ -57,17 +57,13 @@ h2 { font-size: clamp(36px, 4.5vw, 54px); font-weight: 900; line-height: 0.98; m
 .user-meni a:last-child, .user-meni button:last-child { border-bottom: none; }
 .user-meni a:hover, .user-meni button:hover { background: #f8fafc; color: #dc2626; }
 
-/* White mode podrška */
-body.light .hero, body.light .sec-dark, body.light .sub-hero, body.light .auth-wrap { background: #f8fafc; color: #09131d; }
-body.light .hero-lead, body.light .hero-meta, body.light .desc.muted, body.light .r-row span, body.light .r-row small, body.light .info-strip small { color: #475569; }
-body.light .cd-card { background: #ffffff; border-color: #cbd5e1; color: #09131d; }
-body.light .cd-head { background: #f1f5f9; border-color: #e2e8f0; color: #475569; }
-body.light .cd-grid > div { background: #f8fafc; border-color: #e2e8f0; }
-body.light .route-list, body.light .r-row, body.light .info-strip, body.light .info-strip > div { border-color: #cbd5e1; }
-body.light .btn-out { background: #ffffff; color: #09131d; border-color: #cbd5e1; }
 
 /* Hero i odbrojavanje */
-.hero { padding: 90px 0 100px; background: linear-gradient(90deg, rgba(9, 19, 29, 0.94), rgba(9, 19, 29, 0.8)), url("https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=1600&q=80") center/cover; }
+/* Foto: start Beogradskog maratona 2014, MikyM, CC BY-SA 3.0 (Wikimedia Commons) — potpis je u index.html */
+.hero { position: relative; padding: 90px 0 100px; background: linear-gradient(90deg, rgba(9, 19, 29, 0.95) 0%, rgba(9, 19, 29, 0.82) 45%, rgba(9, 19, 29, 0.55) 100%), linear-gradient(0deg, rgba(9, 19, 29, 0.85), rgba(9, 19, 29, 0) 40%), url("https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Belgrade_Marathon_2014_06.JPG/1920px-Belgrade_Marathon_2014_06.JPG") center 35%/cover #09131d; }
+.foto-izvor { position: absolute; right: 12px; bottom: 8px; font-size: 10px; color: rgba(203, 213, 225, 0.55); letter-spacing: 0.02em; }
+.foto-izvor a { color: inherit; text-decoration: underline; }
+@media (max-width: 900px) { .hero { background: linear-gradient(0deg, rgba(9, 19, 29, 0.95), rgba(9, 19, 29, 0.78)), url("https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/Belgrade_Marathon_2014_06.JPG/960px-Belgrade_Marathon_2014_06.JPG") center/cover #09131d; } }
 .hero-meta { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #cbd5e1; }
 .hero h1, .sub-hero h1 { font-size: clamp(48px, 6.5vw, 84px); font-weight: 900; line-height: 0.95; margin: 20px 0; }
 .hero-lead { color: #cbd5e1; font-size: 15px; line-height: 1.6; max-width: 470px; margin-bottom: 28px; }
@@ -254,12 +250,6 @@ a.t-row:hover strong { color: #dc2626; }
 .d-row:hover { background: rgba(255, 255, 255, 0.04); }
 .d-row:hover strong, .d-row:hover .d-str { color: #dc2626; }
 .d-row:hover .d-str { transform: translateX(3px); }
-body.light .d-sum, body.light .d-row { border-color: #cbd5e1; }
-body.light .d-bar { background: #e2e8f0; }
-body.light .d-row strong { color: #334155; }
-body.light .d-row.aktivna strong { color: #09131d; }
-body.light .d-row:hover { background: #f1f5f9; }
-body.light .d-br { color: #dc2626 !important; }
 
 .a-head { display: flex; align-items: center; gap: 12px; }
 .a-head > div { flex: 1; min-width: 0; }
@@ -270,9 +260,6 @@ body.light .d-br { color: #dc2626 !important; }
 .a-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .empty-box { grid-column: 1 / -1; align-items: flex-start; gap: 12px; }
 
-body.light .hero-live { color: #475569; }
-body.light .hero-live strong { color: #09131d; }
-body.light .pick-row select { background: #ffffff; color: #09131d; border-color: #cbd5e1; }
 
 /* Zajedničko: dugmad, pill, forma */
 .pill-zelena { background: #dcfce7; color: #166534; font-weight: 800; letter-spacing: 0.06em; }
@@ -356,7 +343,6 @@ a.forum-row:hover .forum-ime strong { color: #dc2626; }
 .a-card.istaknuta { outline: 3px solid #dc2626; outline-offset: 4px; animation: istakni 1.2s ease-out 2; }
 @keyframes istakni { 50% { outline-color: rgba(220, 38, 38, 0.2); } }
 
-body.light .mrvice a:hover { color: #09131d; }
 
 /* Zahtevi: brojač u navigaciji */
 .nav-br { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #dc2626; color: #ffffff; border: 2px solid #ffffff; font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; letter-spacing: 0; }
