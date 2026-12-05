@@ -1,0 +1,42 @@
+# Render Blueprint: baza + backend za bgmaratonforum.online
+# Na render.com: New → Blueprint → izaberi ovaj repozitorijum → Apply.
+# Backend pri pokretanju sam pravi tabele i početne forume (main.py).
+
+databases:
+  - name: bgmaraton-db
+    databaseName: hakaton
+    user: hakaton
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: bgmaraton-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    rootDir: back
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /boards
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.9"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bgmaraton-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: https://bgmaratonforum.online,https://www.bgmaratonforum.online
+      - key: DEV
+        value: "0"
+      # EmailJS ključeve Render traži da upišeš pri kreiranju (ne čuvaju se u kodu).
+      - key: EMAILJS_SERVICE_ID
+        sync: false
+      - key: EMAILJS_TEMPLATE_ID
+        sync: false
+      - key: EMAILJS_PUBLIC_KEY
+        sync: false
+      - key: EMAILJS_PRIVATE_KEY
+        sync: false
