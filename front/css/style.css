@@ -131,6 +131,9 @@ h2 { font-size: clamp(36px, 4.5vw, 54px); font-weight: 900; line-height: 0.98; m
 .day h3 { font-size: 24px; font-weight: 900; margin: 4px 0 22px; }
 .ev, .step { display: flex; gap: 14px; margin-bottom: 16px; }
 .ev span { font-size: 11px; font-weight: 700; color: #dc2626; min-width: 46px; }
+@media (min-width: 901px) { .days.days-3 { grid-template-columns: repeat(3, 1fr); } }
+.satnica-napomena { margin-top: 24px; font-size: 12px; color: #64748b; }
+.satnica-napomena a { color: #dc2626; font-weight: 600; }
 .ev strong, .step strong { display: block; font-family: system-ui, sans-serif; font-size: 13px; margin-bottom: 2px; }
 .ev p, .step p { font-size: 11px; color: #64748b; }
 
