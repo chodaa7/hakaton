@@ -159,6 +159,9 @@ h2 { font-size: clamp(36px, 4.5vw, 54px); font-weight: 900; line-height: 0.98; m
 .polje-greska { display: block; margin-top: 6px; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 600; color: #dc2626; }
 .polje-greska::before { content: "! "; font-weight: 900; }
 .reg-form .neispravno, .auth-form .neispravno, .reg-form select.neispravno { border-color: #dc2626 !important; background: #fef2f2 !important; }
+.polje-predlog { display: block; margin-top: 6px; font-family: system-ui, sans-serif; font-size: 12px; font-weight: 600; color: #b45309; }
+.polje-greska[hidden], .polje-predlog[hidden] { display: none; }
+.polje-predlog button { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: #b45309; text-decoration: underline; cursor: pointer; }
 .chk input.neispravno { outline: 2px solid #dc2626; outline-offset: 2px; }
 .hint { display: block; font-size: 11px; color: #64748b; margin-top: 6px; }
 .chk { display: flex; align-items: flex-start; gap: 10px; font-family: system-ui, sans-serif; font-size: 12px; color: #334155; cursor: pointer; }

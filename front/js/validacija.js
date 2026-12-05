@@ -57,6 +57,62 @@ const Pravila = {
     kod: v => /^\d{6}$/.test(String(v).trim()) ? "" : "Kod ima tačno 6 cifara.",
 };
 
+// ---------- predlog kad je domen emaila verovatno pogrešno ukucan ----------
+// npr. gmial.com → gmail.com, tutamai.com → tutamail.com. Samo predlaže, ne blokira slanje.
+const POZNATI_DOMENI = [
+    "gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "msn.com",
+    "icloud.com", "me.com", "tutamail.com", "tuta.com", "tuta.io", "tutanota.com", "keemail.me",
+    "proton.me", "protonmail.com", "pm.me", "gmx.com", "gmx.de", "gmx.net", "yandex.com", "mail.ru", "aol.com",
+    "eunet.rs", "open.telekom.rs", "sbb.rs", "ptt.rs", "mts.rs", "beotel.rs", "orion.rs",
+];
+
+function rastojanje(a, b) {           // Levenštajn: koliko slova treba promeniti da a postane b
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++)
+        for (let j = 1; j <= b.length; j++)
+            d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+}
+
+function predlogEmaila(v) {
+    const s = String(v).trim().toLowerCase();
+    const at = s.lastIndexOf("@");
+    if (at < 1 || at === s.length - 1) return "";
+    const ime = s.slice(0, at), domen = s.slice(at + 1);
+    if (POZNATI_DOMENI.includes(domen)) return "";
+    let najbolji = "", min = Infinity;
+    for (const d of POZNATI_DOMENI) {
+        const r = rastojanje(domen, d);
+        if (r < min) { min = r; najbolji = d; }
+    }
+    const dozvoljeno = najbolji.length >= 8 ? 2 : 1;   // kratki domeni (pm.me, tuta.io) samo jedno slovo razlike
+    return min > 0 && min <= dozvoljeno ? `${ime}@${najbolji}` : "";
+}
+
+function prikaziPredlogEmaila(el) {
+    const kutija = el.parentElement;
+    let p = kutija.querySelector(".polje-predlog");
+    const predlog = predlogEmaila(el.value);
+    if (!predlog) { if (p) p.hidden = true; return; }
+    if (!p) {
+        p = document.createElement("small");
+        p.className = "polje-predlog";
+        p.setAttribute("role", "status");
+        kutija.appendChild(p);
+    }
+    p.innerHTML = "Da li si mislio <button type=\"button\"></button>?";
+    const dugme = p.querySelector("button");
+    dugme.textContent = predlog;
+    dugme.addEventListener("click", () => {
+        el.value = predlog;
+        p.hidden = true;
+        if (el.classList.contains("neispravno")) el.dispatchEvent(new Event("input"));
+        el.focus();
+    });
+    p.hidden = false;
+}
+
 // ---------- prikaz greške ispod polja ----------
 function prikaziGreskuPolja(el, poruka) {
     // za checkbox poruka ide ispod cele oznake (label), za ostala polja odmah ispod polja
@@ -96,12 +152,22 @@ function validacija(forma, polja) {
         el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
             if (el.classList.contains("neispravno")) proveriPolje(el, pravila);
         });
+        if (pravila.includes(Pravila.email)) {
+            el.addEventListener("blur", () => prikaziPredlogEmaila(el));
+            el.addEventListener("input", () => { if (!predlogEmaila(el.value)) prikaziPredlogEmaila(el); });
+        }
     }
 
     return () => {
         let prvoLose = null;
         for (const [el, pravila] of lista) {
             if (!proveriPolje(el, pravila) && !prvoLose) prvoLose = el;
+            if (pravila.includes(Pravila.email) && predlogEmaila(el.value)) {
+                prikaziPredlogEmaila(el);
+                // prvi put zaustavi slanje da korisnik vidi predlog; ako ostavi kako jeste, drugi put prolazi
+                if (el.dataset.predlogVidjen !== el.value && !prvoLose) prvoLose = el;
+                el.dataset.predlogVidjen = el.value;
+            }
         }
         prvoLose?.focus();
         return !prvoLose;
