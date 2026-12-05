@@ -1,6 +1,8 @@
 // Zajednički kod za sve stranice: veza sa backend-om, sesija, meni, pomoćne funkcije, kartica ankete, prozor.
 
-const API_URL = "http://localhost:8000";
+// Lokalno (localhost, 127.0.0.1 ili otvoren fajl) koristi lokalni backend, na domenu produkcijski.
+const LOKALNO = ["localhost", "127.0.0.1", ""].includes(location.hostname);
+const API_URL = LOKALNO ? "http://localhost:8000" : "https://api.bgmaratonforum.online";
 
 // ---------- sesija ----------
 // localStorage: token, korisnikId, korisnickoIme, ulogovanKorisnik (ime i prezime), aktivanEmail
