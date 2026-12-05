@@ -210,6 +210,8 @@ Sve se podešavaju u `back/.env` lokalno, odnosno u **Environment** na Renderu.
 | `EMAILJS_PUBLIC_KEY` | ✅* | Javni ključ EmailJS naloga |
 | `EMAILJS_PRIVATE_KEY` | ✅* | Privatni ključ, **tajna**, nikad u kodu ni na GitHubu |
 | `ADMIN_EMAILS` | | Emailovi naloga koji su **admini** foruma, odvojeni zarezom. Admin se postavlja samo ovde, nikad sa sajta |
+| `BROJ_PROKSIJA` | | Koliko proxy-ja stoji ispred backend-a (Render: `1`, lokalno `0`). IP za limite se uzima kao N-ta adresa **s desna** iz `X-Forwarded-For` |
+| `MAX_MEJLOVA_DNEVNO` | | Najviše emailova sa kodom dnevno za ceo sajt (čuva EmailJS kvotu). Podrazumevano `300` |
 | `DEV` | | `1` = kod se ispisuje u konzolu umesto slanja. **Samo lokalno.** |
 
 \* Obavezno na produkciji. Lokalno može da se zameni sa `DEV=1`.
@@ -230,7 +232,7 @@ Rute označene sa 🔒 traže zaglavlje `Authorization: Bearer <token>`.
 | `POST` | `/auth/registracija` | Pravi nepotvrđen nalog i šalje kod na email |
 | `POST` | `/auth/prijava` | Proverava lozinku i šalje kod na email |
 | `POST` | `/auth/potvrdi` | Proverava kod i vraća token sesije |
-| `POST` | `/auth/kod-ponovo` | Šalje novi kod |
+| `POST` | `/auth/kod-ponovo` | Šalje novi kod, samo dok prethodni još važi |
 | `POST` | `/auth/odjava` | Poništava trenutnu sesiju |
 | `GET` | `/auth/ja` 🔒 | Podaci prijavljenog korisnika |
 | `DELETE` | `/auth/ja` 🔒 | Briše nalog i sve njegove podatke |
@@ -346,10 +348,11 @@ Brisanje naloga kaskadno briše njegove sesije, anketu, teme i komentare (`ON DE
 | Mera | Kako |
 |---|---|
 | **Lozinke** | PBKDF2-SHA256, 200 000 iteracija, nasumična so po korisniku |
-| **Dvostepena prijava** | 6-cifreni kod na email, važi 10 minuta, najviše 5 pokušaja, novi kod najranije posle 60 s |
+| **Dvostepena prijava** | 6-cifreni kod na email, važi 10 minuta, najviše 5 pokušaja po unosu lozinke („pošalji ponovo“ ne vraća pokušaje), novi kod najranije posle 60 s. Istekli kodovi se brišu |
 | **Tokeni** | 256-bitni nasumični tokeni. U bazi se čuva samo njihov SHA-256 heš |
 | **Poređenje** | `hmac.compare_digest` za lozinke i kodove (otporno na timing napade) |
-| **Rate limit** | Ograničen broj registracija, prijava i potvrda po IP adresi i po nalogu |
+| **Rate limit** | Ograničen broj registracija, prijava i potvrda po IP adresi i po nalogu. IP se čita s desna iz `X-Forwarded-For`, pa se ne može lažirati |
+| **Slanje emailova** | Najviše 5 kodova na istu adresu za sat vremena i dnevni limit za ceo sajt — zaštita od zatrpavanja tuđeg sandučeta i trošenja EmailJS kvote |
 | **Veličina zahteva** | Telo zahteva veće od 64 KB se odbija (413) |
 | **CORS** | API prihvata zahteve samo sa domena sajta i sa `localhost`-a |
 | **Privatnost kontakta** | Kontakt iz ankete vidi samo trkač čiji je zahtev prihvaćen |

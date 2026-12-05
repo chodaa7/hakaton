@@ -22,6 +22,8 @@ with engine.begin() as conn:
     conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS uloga VARCHAR(20) NOT NULL DEFAULT 'korisnik'"))
     conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS banovan_do TIMESTAMP"))
     conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_razlog VARCHAR(300)"))
+    # istekli verifikacioni kodovi su bezvredni — počisti ih (ranije su ostajali zauvek)
+    conn.execute(text("DELETE FROM kodovi WHERE istice <= now()"))
 
 def seed():
     with SessionLocal() as db:
@@ -151,18 +153,38 @@ def check_owner_ili_mod(obj, user: models.User):
 KOD_VAZI_MIN = 10          # kod važi 10 minuta
 KOD_MAX_POKUSAJA = 5       # posle 5 pogrešnih unosa kod se poništava
 KOD_PAUZA_S = 60           # novi kod najranije posle 60 s
+# Ograničenje slanja emailova — brani tuđe sanduče od zatrpavanja i EmailJS kvotu od trošenja
+# (kad kvota nestane, niko ne može da se prijavi, jer prijava traži kod sa emaila).
+MEJL_PO_ADRESI = 5                                              # kodova na istu adresu za sat vremena
+MEJL_DNEVNO = int(os.getenv("MAX_MEJLOVA_DNEVNO") or 300)       # ukupno za ceo sajt za 24 h
 
 def kod_hash(user_id: int, kod: str) -> str:
     return hashlib.sha256(f"{user_id}:{kod}".encode()).hexdigest()
 
-def posalji_novi_kod(db: Session, user: models.User) -> schemas.KodPoslat:
+def posalji_novi_kod(db: Session, user: models.User, *, posle_lozinke: bool) -> schemas.KodPoslat:
+    """Šalje novi kod na email korisnika.
+
+    Brojač pogrešnih unosa vraća se na 0 SAMO posle tačne lozinke (prijava, registracija).
+    „Pošalji ponovo“ ga ne dira: inače bi neko ko zna samo email pogađao 4 koda, tražio novi
+    i ponavljao to u nedogled — prijava bez lozinke.
+    """
     K = models.Kod
     if db.query(K).filter(K.user_id == user.id,
                           K.created_at > func.now() - timedelta(seconds=KOD_PAUZA_S)).first():
         raise HTTPException(429, "Kod je upravo poslat. Novi možeš da tražiš za minut.")
+    # Po adresi, ne po nalogu: ponovna registracija sa istim emailom pravi nov nalog (nov user_id),
+    # pa pauza iznad tada ne važi.
+    zastita.ogranici(f"mejl:{user.email.lower()}", MEJL_PO_ADRESI, 3600,
+                     "Na ovu adresu je poslato previše kodova. Pokušaj ponovo kasnije")
+    zastita.ogranici("mejl:svi", MEJL_DNEVNO, 86400,
+                     "Server je danas poslao previše emailova. Pokušaj ponovo sutra")
     kod = f"{secrets.randbelow(1_000_000):06d}"
-    rec = db.get(K, user.id) or K(user_id=user.id)
-    rec.kod_hash, rec.pokusaji = kod_hash(user.id, kod), 0
+    rec = db.get(K, user.id)
+    if rec is None:
+        rec = K(user_id=user.id, pokusaji=0)
+    elif posle_lozinke:
+        rec.pokusaji = 0
+    rec.kod_hash = kod_hash(user.id, kod)
     rec.created_at, rec.istice = func.now(), func.now() + timedelta(minutes=KOD_VAZI_MIN)
     db.add(rec)
     db.flush()
@@ -191,7 +213,7 @@ def register(data: schemas.UserCreate, request: Request, db: Session = Depends(g
     user = U(username=data.username, ime=data.ime.strip(), email=data.email,
              password_hash=hash_password(data.password), verifikovan=False)
     db.add(user); db.flush()
-    return posalji_novi_kod(db, user)
+    return posalji_novi_kod(db, user, posle_lozinke=True)
 
 @app.post("/auth/prijava", response_model=schemas.KodPoslat)
 def login(data: schemas.Login, request: Request, db: Session = Depends(get_db)):
@@ -204,16 +226,21 @@ def login(data: schemas.Login, request: Request, db: Session = Depends(get_db)):
         raise HTTPException(401, "Pogrešan email ili lozinka")
     if je_banovan(user):
         raise greska_ban(user)
-    return posalji_novi_kod(db, user)
+    return posalji_novi_kod(db, user, posle_lozinke=True)
 
 @app.post("/auth/potvrdi", response_model=schemas.TokenOut)
 def confirm(data: schemas.Potvrda, request: Request, db: Session = Depends(get_db)):
+    email = data.email.strip().lower()
     zastita.ogranici(f"potvrdi-ip:{zastita.ip(request)}", 60, 600)
-    user = po_emailu(db, data.email)
+    zastita.ogranici(f"potvrdi:{email}", 10, 600, "Previše pokušaja za ovaj nalog")
+    user = po_emailu(db, email)
     K = models.Kod
+    if user:   # istekao kod se briše — ne sme da ostane u bazi kao „dokaz“ da je lozinka bila tačna
+        if db.query(K).filter(K.user_id == user.id, K.istice <= func.now()).delete(synchronize_session=False):
+            db.commit()
     rec = user and db.query(K).filter(K.user_id == user.id, K.istice > func.now()).first()
     if not rec:
-        raise HTTPException(400, "Kod je istekao ili ne postoji. Zatraži novi kod.")
+        raise HTTPException(400, "Kod je istekao ili ne postoji. Prijavi se ponovo da dobiješ novi kod.")
     if not hmac.compare_digest(rec.kod_hash, kod_hash(user.id, data.kod.strip())):
         rec.pokusaji += 1
         ostalo = KOD_MAX_POKUSAJA - rec.pokusaji
@@ -221,7 +248,7 @@ def confirm(data: schemas.Potvrda, request: Request, db: Session = Depends(get_d
             db.delete(rec)
         db.commit()
         raise HTTPException(400, f"Pogrešan kod. Preostalo pokušaja: {ostalo}" if ostalo > 0
-                                 else "Previše pogrešnih pokušaja. Zatraži novi kod.")
+                                 else "Previše pogrešnih pokušaja. Prijavi se ponovo da dobiješ novi kod.")
     if je_banovan(user):
         raise greska_ban(user)
     db.delete(rec)
@@ -233,12 +260,14 @@ def confirm(data: schemas.Potvrda, request: Request, db: Session = Depends(get_d
 
 @app.post("/auth/kod-ponovo", response_model=schemas.KodPoslat)
 def resend_code(data: schemas.EmailIn, request: Request, db: Session = Depends(get_db)):
-    """Novi kod — samo ako je već poslat (tj. lozinka je već bila tačna)."""
+    """Novi kod — samo dok prethodni još važi, tj. lozinka je bila tačna pre najviše 10 minuta.
+    Istekao kod se ne računa: posle njega treba ponovo uneti lozinku."""
     zastita.ogranici(f"ponovo-ip:{zastita.ip(request)}", 30, 3600)
     user = po_emailu(db, data.email)
-    if not user or not db.get(models.Kod, user.id):
-        raise HTTPException(400, "Prvo se prijavi ili registruj.")
-    return posalji_novi_kod(db, user)
+    K = models.Kod
+    if not user or not db.query(K).filter(K.user_id == user.id, K.istice > func.now()).first():
+        raise HTTPException(400, "Kod je istekao. Prijavi se ponovo da dobiješ novi kod.")
+    return posalji_novi_kod(db, user, posle_lozinke=False)
 
 @app.post("/auth/odjava")
 def logout(cred: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)):

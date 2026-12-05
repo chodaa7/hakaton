@@ -1,10 +1,10 @@
 """Zaštita od zloupotrebe: ograničenje broja pokušaja (rate limit) i veličine zahteva.
 
 Brojači se čuvaju u memoriji procesa — dovoljno za jedan uvicorn proces.
-Ako backend radi iza proxy-ja (nginx, Cloudflare…), pokreni uvicorn sa
---proxy-headers --forwarded-allow-ips="<ip proxy-ja>", inače svi korisnici imaju istu IP adresu.
+Ako backend radi iza proxy-ja (Render, nginx, Cloudflare…), postavi BROJ_PROKSIJA u .env
+(vidi ip() ispod), inače svi korisnici imaju istu IP adresu — adresu proxy-ja.
 """
-import threading, time
+import os, threading, time
 from collections import defaultdict, deque
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -31,6 +31,19 @@ def ogranici(kljuc: str, max_broj: int, sekundi: int,
         q.append(sad)
 
 def ip(request: Request) -> str:
+    """IP adresa klijenta za brojače pokušaja.
+
+    Iza proxy-ja (BROJ_PROKSIJA=N) uzima se N-ta adresa S DESNA iz X-Forwarded-For: nju je
+    dopisao naš proxy. Sve levo od nje klijent može sam da upiše — kad bi se uzimala prva
+    (leva) adresa, svaki zahtev bi mogao da „dođe“ sa nove adrese i nijedan limit ne bi važio.
+    Bez BROJ_PROKSIJA zaglavlje se ignoriše i koristi se adresa same konekcije.
+    """
+    n = int(os.getenv("BROJ_PROKSIJA") or 0)
+    if n > 0:
+        adrese = [a.strip() for a in ",".join(request.headers.getlist("x-forwarded-for")).split(",")
+                  if a.strip()]
+        if len(adrese) >= n:
+            return adrese[-n]
     return request.client.host if request.client else "nepoznato"
 
 async def ogranici_velicinu(request: Request, call_next):

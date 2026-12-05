@@ -18,10 +18,10 @@ services:
     branch: main
     rootDir: back
     buildCommand: pip install -r requirements.txt
-    # Render prosleđuje zahteve preko svog proxy-ja; bez --proxy-headers svi korisnici
-    # imaju istu IP adresu i limit pokušaja prijave (zastita.py) se aktivira prebrzo.
-    # Kontejneru se može pristupiti samo preko Render proxy-ja, pa je "*" bezbedno.
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    # IP adresu klijenta za limite pokušaja čita zastita.ip() (vidi BROJ_PROKSIJA ispod).
+    # NE koristiti --forwarded-allow-ips="*": tada uvicorn uzima PRVU adresu iz X-Forwarded-For,
+    # a nju klijent upisuje sam — svaki zahtev bi mogao da „dođe“ sa nove adrese i limiti ne bi važili.
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /boards
     envVars:
       - key: PYTHON_VERSION
@@ -34,6 +34,13 @@ services:
         value: https://bgmaratonforum.online,https://www.bgmaratonforum.online
       - key: DEV
         value: "0"
+      # Render proxy dopisuje pravu adresu klijenta na KRAJ X-Forwarded-For → uzima se 1. s desna.
+      # Proveri posle objave (vidi README / opis izmene); ako Render ima više slojeva, povećaj broj.
+      - key: BROJ_PROKSIJA
+        value: "1"
+      # Najviše emailova sa kodom dnevno za ceo sajt (čuva EmailJS kvotu). Uskladi sa svojim planom.
+      - key: MAX_MEJLOVA_DNEVNO
+        value: "300"
       # EmailJS ključeve Render traži da upišeš pri kreiranju (ne čuvaju se u kodu).
       - key: EMAILJS_SERVICE_ID
         sync: false
