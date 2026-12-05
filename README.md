@@ -1,1 +1,378 @@
-# hakaton
+<div align="center">
+
+# 🏃 Zajednica trkača: 40. Beogradski maraton
+
+**Ne trči sam.** Forum na kome se beogradski trkači upoznaju, nalaze partnera za trening u svom kraju i zajedno se spremaju za jubilarni 40. Beogradski maraton (17–18. april 2027).
+
+[![Sajt](https://img.shields.io/badge/sajt-bgmaratonforum.online-d62828?style=for-the-badge)](https://bgmaratonforum.online)
+[![API](https://img.shields.io/badge/API-api.bgmaratonforum.online-1d3557?style=for-the-badge)](https://api.bgmaratonforum.online/docs)
+
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy_2-D71F00?logo=sqlalchemy&logoColor=white)
+![JavaScript](https://img.shields.io/badge/Vanilla_JS-F7DF1E?logo=javascript&logoColor=black)
+![Render](https://img.shields.io/badge/Render-46E3B7?logo=render&logoColor=black)
+
+</div>
+
+---
+
+## Sadržaj
+
+- [O projektu](#o-projektu)
+- [Funkcionalnosti](#funkcionalnosti)
+- [Arhitektura](#arhitektura)
+- [Tehnologije](#tehnologije)
+- [Struktura projekta](#struktura-projekta)
+- [Pokretanje lokalno](#pokretanje-lokalno)
+- [Promenljive okruženja](#promenljive-okruženja)
+- [API](#api)
+- [Model podataka](#model-podataka)
+- [Bezbednost](#bezbednost)
+- [Objava i automatsko ažuriranje](#objava-i-automatsko-ažuriranje)
+
+---
+
+## O projektu
+
+Priprema za maraton traje mesecima, a trčati sam je teško: motivacija pada, tempo luta, a duge nedeljne ture su dosadne. Svi trkači zato imaju isti problem: **kako naći nekoga ko trči sličnim tempom, u istom delu grada, u isto vreme?**
+
+Zajednica trkača rešava baš to:
+
+1. Trkač popuni **anketu** sa opštinom, tempom, ciljem i terminima kada trči.
+2. Pregleda ankete drugih trkača iz **svoje opštine** (svih 17 beogradskih opština ima svoj odeljak).
+3. Pošalje **zahtev za zajednički trening**.
+4. Kad druga strana prihvati, **oboje vide kontakt**. Pre toga kontakt nije javan nikome.
+
+Uz to postoji i **opšta diskusija**: teme i komentari o opremi, ishrani, rutama i samoj trci.
+
+---
+
+## Funkcionalnosti
+
+| | Funkcionalnost | Opis |
+|---|---|---|
+| 🔐 | **Registracija i prijava sa kodom na email** | Lozinka i 6-cifreni kod koji server šalje na email (dvostepena prijava). |
+| 📋 | **Anketa za partnera** | Godine, pol, tempo (min/km), cilj, termini, kratak opis i privatan kontakt. Jedna anketa po korisniku. |
+| 🗺️ | **Odeljci po opštinama** | 17 beogradskih opština, od Barajeva do Zvezdare, svaka sa svojim spiskom trkača. |
+| 🤝 | **Zahtevi za trening** | Pošalji, prihvati, odbij ili povuci zahtev. Kontakt se otkriva tek posle prihvatanja. |
+| 💬 | **Forum** | Teme i komentari u opštoj diskusiji. Svako može da menja i briše samo svoje objave. |
+| ⏱️ | **Odbrojavanje do starta** | Početna strana broji dane, sate, minute i sekunde do maratona i prikazuje žive podatke iz foruma. |
+| 👤 | **Moj nalog** | Pregled naloga, upravljanje anketom, brisanje naloga zajedno sa svim podacima. |
+
+---
+
+## Arhitektura
+
+```mermaid
+flowchart LR
+    U([👤 Korisnik]) -->|HTTPS| F
+
+    subgraph Loopia
+        F["<b>Frontend</b><br/>bgmaratonforum.online<br/>HTML · CSS · JS"]
+    end
+
+    subgraph Render
+        B["<b>Backend</b><br/>api.bgmaratonforum.online<br/>FastAPI + Uvicorn"]
+        D[("<b>PostgreSQL</b><br/>bgmaraton-db")]
+    end
+
+    E["<b>EmailJS</b><br/>slanje koda"]
+
+    F -->|fetch + Bearer token| B
+    B -->|SQLAlchemy| D
+    B -->|REST API| E
+    E -->|email sa kodom| U
+```
+
+- **Frontend** je statički sajt bez build koraka i bez frameworka. Na Loopii ga služi Apache.
+- **Backend** je FastAPI aplikacija koja pri pokretanju **sama pravi tabele** i ubacuje početne odeljke (opšta diskusija i 17 opština).
+- **Verifikacioni kod** pravi i šalje **server** preko EmailJS REST API-ja. Tajni ključevi nikad ne stižu do browsera.
+- `front/js/api.js` sam bira backend: na `localhost`-u koristi `http://localhost:8000`, a na domenu `https://api.bgmaratonforum.online`.
+
+---
+
+## Tehnologije
+
+| Sloj | Tehnologija |
+|---|---|
+| Frontend | HTML5, CSS3, čist JavaScript (bez frameworka), Google Fonts (Barlow Condensed) |
+| Backend | Python 3.13, FastAPI, Uvicorn, Pydantic 2 |
+| Baza | PostgreSQL, SQLAlchemy 2 (ORM), psycopg 3 |
+| Email | EmailJS (REST API sa servera) |
+| Hosting | Loopia (frontend), Render (backend i baza) |
+| CI/CD | GitHub Actions (FTP objava frontenda), Render Blueprint (backend) |
+
+---
+
+## Struktura projekta
+
+```
+hakaton/
+├── front/                      # statički sajt
+│   ├── index.html              # početna: hero, odbrojavanje, živi podaci
+│   ├── zajednica.html          # forum: odeljci, ankete po opštinama, teme
+│   ├── profil.html             # prijava i registracija (sa kodom na email)
+│   ├── nalog.html              # moj nalog i moja anketa
+│   ├── prijava.html            # prijava na trku
+│   ├── css/style.css
+│   └── js/
+│       ├── api.js              # veza sa backendom, sesija, zajedničke funkcije
+│       ├── pocetna.js          # odbrojavanje i podaci za početnu
+│       ├── zajednica.js        # forum, ankete, zahtevi
+│       ├── nalog.js            # stranica naloga
+│       └── validacija.js       # provera formi
+│
+├── back/                       # FastAPI backend
+│   ├── main.py                 # aplikacija i sve rute
+│   ├── models.py               # SQLAlchemy modeli (tabele)
+│   ├── schemas.py              # Pydantic šeme (ulaz i izlaz API-ja)
+│   ├── database.py             # konekcija na bazu
+│   ├── posta.py                # slanje koda preko EmailJS-a
+│   ├── zastita.py              # rate limit i ograničenje veličine zahteva
+│   ├── requirements.txt
+│   └── .env.example            # primer podešavanja
+│
+├── .github/workflows/
+│   └── deploy-front.yml        # automatska objava frontenda na Loopiu
+└── render.yaml                 # Render Blueprint: baza + backend
+```
+
+---
+
+## Pokretanje lokalno
+
+### Šta ti treba
+
+- Python 3.12 ili noviji
+- PostgreSQL (lokalno ili besplatna baza na internetu)
+- Git
+
+### 1. Kloniraj repozitorijum
+
+```bash
+git clone https://github.com/chodaa7/hakaton.git
+cd hakaton
+```
+
+### 2. Napravi bazu
+
+```bash
+createdb hakaton
+```
+
+### 3. Pokreni backend
+
+```bash
+cd back
+python3 -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+U `.env` upiši adresu baze. Za lokalni rad bez EmailJS-a stavi `DEV=1`: kod za prijavu će se tada ispisati u konzolu umesto da se pošalje mejlom.
+
+```bash
+uvicorn main:app --reload
+```
+
+Backend radi na **http://localhost:8000**, a interaktivna dokumentacija API-ja je na **http://localhost:8000/docs**.
+
+### 4. Pokreni frontend
+
+U drugom terminalu:
+
+```bash
+cd front
+python3 -m http.server 3000
+```
+
+Otvori **http://localhost:3000**. Može i preko VS Code ekstenzije *Live Server*: backend prihvata zahteve sa `localhost`-a na bilo kom portu.
+
+---
+
+## Promenljive okruženja
+
+Sve se podešavaju u `back/.env` lokalno, odnosno u **Environment** na Renderu.
+
+| Promenljiva | Obavezna | Opis |
+|---|:---:|---|
+| `DATABASE_URL` | ✅ | Adresa PostgreSQL baze, `postgresql://korisnik:lozinka@host:port/baza` |
+| `CORS_ORIGINS` | | Sajtovi koji smeju da zovu API, odvojeni zarezom. Podrazumevano `https://bgmaratonforum.online,https://www.bgmaratonforum.online` |
+| `EMAILJS_SERVICE_ID` | ✅* | ID EmailJS servisa |
+| `EMAILJS_TEMPLATE_ID` | ✅* | ID šablona (parametri: `email`, `to_name`, `passcode`) |
+| `EMAILJS_PUBLIC_KEY` | ✅* | Javni ključ EmailJS naloga |
+| `EMAILJS_PRIVATE_KEY` | ✅* | Privatni ključ, **tajna**, nikad u kodu ni na GitHubu |
+| `DEV` | | `1` = kod se ispisuje u konzolu umesto slanja. **Samo lokalno.** |
+
+\* Obavezno na produkciji. Lokalno može da se zameni sa `DEV=1`.
+
+---
+
+## API
+
+Kompletna interaktivna dokumentacija (Swagger) dostupna je na **[api.bgmaratonforum.online/docs](https://api.bgmaratonforum.online/docs)**.
+
+Rute označene sa 🔒 traže zaglavlje `Authorization: Bearer <token>`.
+
+<details>
+<summary><b>Prijava i nalog</b></summary>
+
+| Metoda | Ruta | Opis |
+|---|---|---|
+| `POST` | `/auth/registracija` | Pravi nepotvrđen nalog i šalje kod na email |
+| `POST` | `/auth/prijava` | Proverava lozinku i šalje kod na email |
+| `POST` | `/auth/potvrdi` | Proverava kod i vraća token sesije |
+| `POST` | `/auth/kod-ponovo` | Šalje novi kod |
+| `POST` | `/auth/odjava` | Poništava trenutnu sesiju |
+| `GET` | `/auth/ja` 🔒 | Podaci prijavljenog korisnika |
+| `DELETE` | `/auth/ja` 🔒 | Briše nalog i sve njegove podatke |
+
+</details>
+
+<details>
+<summary><b>Forum</b></summary>
+
+| Metoda | Ruta | Opis |
+|---|---|---|
+| `GET` | `/boards` | Svi odeljci (opšta diskusija i opštine) |
+| `GET` | `/boards/{id}/posts` | Teme u odeljku |
+| `POST` | `/posts` 🔒 | Nova tema |
+| `GET` | `/posts/{id}` | Tema sa komentarima |
+| `PUT` | `/posts/{id}` 🔒 | Izmena svoje teme |
+| `DELETE` | `/posts/{id}` 🔒 | Brisanje svoje teme |
+| `POST` | `/posts/{id}/comments` 🔒 | Novi komentar |
+| `DELETE` | `/comments/{id}` 🔒 | Brisanje svog komentara |
+
+</details>
+
+<details>
+<summary><b>Ankete i zahtevi za trening</b></summary>
+
+| Metoda | Ruta | Opis |
+|---|---|---|
+| `GET` | `/ankete` | Javne ankete (bez kontakta) |
+| `GET` | `/ankete/moja` 🔒 | Moja anketa |
+| `PUT` | `/ankete/moja` 🔒 | Pravljenje ili izmena moje ankete |
+| `DELETE` | `/ankete/moja` 🔒 | Brisanje moje ankete |
+| `POST` | `/zahtevi` 🔒 | Slanje zahteva za trening |
+| `GET` | `/zahtevi` 🔒 | Primljeni i poslati zahtevi |
+| `GET` | `/zahtevi/broj` 🔒 | Broj zahteva na čekanju |
+| `POST` | `/zahtevi/{id}/prihvati` 🔒 | Prihvatanje, posle čega oboje vide kontakt |
+| `POST` | `/zahtevi/{id}/odbij` 🔒 | Odbijanje zahteva |
+| `DELETE` | `/zahtevi/{id}` 🔒 | Povlačenje poslatog zahteva |
+
+</details>
+
+### Tok prijave
+
+```mermaid
+sequenceDiagram
+    actor K as Korisnik
+    participant F as Frontend
+    participant B as Backend
+    participant E as EmailJS
+
+    K->>F: email + lozinka
+    F->>B: POST /auth/prijava
+    B->>B: provera lozinke (PBKDF2)
+    B->>E: 6-cifreni kod
+    E-->>K: email sa kodom
+    K->>F: unosi kod
+    F->>B: POST /auth/potvrdi
+    B-->>F: token sesije
+    F->>B: dalji zahtevi sa Authorization: Bearer token
+```
+
+---
+
+## Model podataka
+
+```mermaid
+erDiagram
+    USERS ||--o{ SESIJE : ima
+    USERS ||--o| KODOVI : "čeka potvrdu"
+    USERS ||--o| ANKETE : popunjava
+    USERS ||--o{ POSTS : piše
+    USERS ||--o{ COMMENTS : komentariše
+    USERS ||--o{ ZAHTEVI : "šalje / prima"
+    BOARDS ||--o{ BOARDS : "pododeljci (opštine)"
+    BOARDS ||--o{ POSTS : sadrži
+    BOARDS ||--o{ ANKETE : "opština"
+    POSTS ||--o{ COMMENTS : ima
+    ANKETE ||--o{ ZAHTEVI : povod
+```
+
+| Tabela | Šta čuva |
+|---|---|
+| `users` | Nalozi: korisničko ime, ime, email, heš lozinke, da li je email potvrđen |
+| `sesije` | Heševi tokena aktivnih sesija |
+| `kodovi` | Heš trenutnog verifikacionog koda, rok važenja, broj pokušaja |
+| `boards` | Odeljci: opšta diskusija i "Traženje partnera" sa 17 opština kao pododeljcima |
+| `posts`, `comments` | Teme i komentari na forumu |
+| `ankete` | Anketa za partnera (kontakt je privatan i nikad se ne vraća u javnom spisku) |
+| `zahtevi` | Zahtevi za trening sa statusom `ceka`, `prihvacen` ili `odbijen` |
+
+Brisanje naloga kaskadno briše njegove sesije, anketu, teme i komentare (`ON DELETE CASCADE`).
+
+---
+
+## Bezbednost
+
+| Mera | Kako |
+|---|---|
+| **Lozinke** | PBKDF2-SHA256, 200 000 iteracija, nasumična so po korisniku |
+| **Dvostepena prijava** | 6-cifreni kod na email, važi 10 minuta, najviše 5 pokušaja, novi kod najranije posle 60 s |
+| **Tokeni** | 256-bitni nasumični tokeni. U bazi se čuva samo njihov SHA-256 heš |
+| **Poređenje** | `hmac.compare_digest` za lozinke i kodove (otporno na timing napade) |
+| **Rate limit** | Ograničen broj registracija, prijava i potvrda po IP adresi i po nalogu |
+| **Veličina zahteva** | Telo zahteva veće od 64 KB se odbija (413) |
+| **CORS** | API prihvata zahteve samo sa domena sajta i sa `localhost`-a |
+| **Privatnost kontakta** | Kontakt iz ankete vidi samo trkač čiji je zahtev prihvaćen |
+| **Vlasništvo** | Korisnik se uvek uzima iz tokena, nikad iz tela zahteva. Menjati se mogu samo svoje objave |
+| **Tajne** | `.env` je u `.gitignore`. EmailJS privatni ključ postoji samo na serveru |
+
+---
+
+## Objava i automatsko ažuriranje
+
+Svaki `git push` na granu **`main`** sam objavljuje novu verziju, bez ikakvog ručnog koraka.
+
+```mermaid
+flowchart LR
+    G[git push na main] --> A{Šta je promenjeno?}
+    A -->|front/| GA[GitHub Actions] -->|FTPS| L[Loopia<br/>bgmaratonforum.online]
+    A -->|back/ ili render.yaml| R[Render] -->|build + restart| API[api.bgmaratonforum.online]
+```
+
+### Frontend → Loopia
+
+Workflow [`.github/workflows/deploy-front.yml`](.github/workflows/deploy-front.yml) šalje folder `front/` na Loopia hosting preko šifrovanog FTP-a (`lftp`).
+
+Potrebne tajne u **GitHub → Settings → Secrets and variables → Actions**:
+
+| Tajna | Vrednost |
+|---|---|
+| `FTP_SERVER` | adresa Loopia FTP servera |
+| `FTP_USERNAME` | FTP korisničko ime |
+| `FTP_PASSWORD` | FTP lozinka |
+
+Objava može i ručno: **Actions → Objava frontenda na Loopiu → Run workflow**.
+
+### Backend i baza → Render
+
+[`render.yaml`](render.yaml) je Render Blueprint koji opisuje PostgreSQL bazu i web servis i povezuje ih (`DATABASE_URL`). Prvo podešavanje: **Render → New → Blueprint → izaberi repozitorijum → Apply**. Posle toga Render sam objavljuje svaki push na `main`.
+
+> **Napomena o besplatnom planu:** backend se uspavljuje posle 15 minuta bez posetilaca, pa prvi zahtev posle toga traje do ~50 s. Besplatna baza na Renderu traje 30 dana.
+
+---
+
+<div align="center">
+
+Napravljeno na hakatonu, za trkače, sa ❤️ i mnogo kilometara.
+
+**[bgmaratonforum.online](https://bgmaratonforum.online)**
+
+</div>
