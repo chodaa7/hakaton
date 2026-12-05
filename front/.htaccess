@@ -6,7 +6,7 @@
 #   /forum    → zajednica.html   (forum, ankete, zahtevi)
 #   /prijava  → profil.html      (prijava i registracija)
 #   /nalog    → nalog.html       (moj nalog i moja anketa)
-#   /trka     → prijava.html     (prijava na trku)
+#   /trka i stara prijava.html → zvanična prijava na sajtu organizatora
 #
 # Spisak mora da se slaže sa STRANE u js/api.js.
 
@@ -27,13 +27,12 @@ DirectoryIndex index.html
   RewriteRule ^profil\.html$ https://%{HTTP_HOST}/prijava [R=302,L]
   RewriteCond %{THE_REQUEST} \s/+nalog\.html[\s?] [NC]
   RewriteRule ^nalog\.html$ https://%{HTTP_HOST}/nalog [R=302,L]
-  RewriteCond %{THE_REQUEST} \s/+prijava\.html[\s?] [NC]
-  RewriteRule ^prijava\.html$ https://%{HTTP_HOST}/trka [R=302,L]
+  # Prijava na trku je na zvaničnom sajtu organizatora (stari linkovi vode tamo).
+  RewriteRule ^(prijava\.html|trka/?)$ https://in.register.europeanrunningchampionships.com/2027-belgrade [R=302,L]
 
   # 2) Lepe adrese se služe iz .html fajlova (adresa u browseru se ne menja).
   RewriteRule ^pocetna/?$ index.html [L]
   RewriteRule ^forum/?$ zajednica.html [L]
   RewriteRule ^prijava/?$ profil.html [L]
   RewriteRule ^nalog/?$ nalog.html [L]
-  RewriteRule ^trka/?$ prijava.html [L]
 </IfModule>

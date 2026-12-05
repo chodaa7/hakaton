@@ -138,7 +138,7 @@ function kontaktLink(k) {
 }
 // Lepe adrese na serveru (/forum…, vidi .htaccess) → pravi .html fajl, da ?next= i linkovi rade svuda.
 const STRANE = { "": "index.html", pocetna: "index.html", forum: "zajednica.html",
-    prijava: "profil.html", nalog: "nalog.html", trka: "prijava.html" };
+    prijava: "profil.html", nalog: "nalog.html" };
 const trenutniFajl = () => {
     const deo = location.pathname.replace(/\/+$/, "").split("/").pop();
     return deo.endsWith(".html") ? deo : (STRANE[deo] || "index.html");
@@ -339,7 +339,6 @@ function banerKolacica(otvoriDetalje = false) {
                 <li><b>kolacici</b> (kolačić, 1 godina) — pamti da si video ovo obaveštenje</li>
                 <li><b>token</b> (localStorage) — tvoja prijava na nalog, briše se kad se odjaviš</li>
                 <li><b>podaci naloga</b> (localStorage) — ime i email za prikaz u meniju</li>
-                <li><b>prijava na trku</b> (localStorage) — distanca, startni broj i majica</li>
             </ul>
         </div>
         <div class="kol-dugmad">
@@ -382,6 +381,8 @@ document.addEventListener("DOMContentLoaded", () => {
     napraviMobilniMeni();
     osveziProfilKrug();
     localStorage.removeItem("tema"); // stara opcija svetle teme je uklonjena
+    // prijava na trku je sada na zvaničnom sajtu — obriši stare lokalne zapise
+    Object.keys(localStorage).filter(k => k.startsWith("prijavaTrka_")).forEach(k => localStorage.removeItem(k));
     osveziBrojacZahteva();
     linkKolacicaUFuteru();
     if (procitajKolacic("kolacici") !== "prihvaceno") banerKolacica();

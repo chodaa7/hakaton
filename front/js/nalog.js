@@ -1,4 +1,4 @@
-// Moj nalog: podaci naloga, prijava na trku (lokalno) i "Moja anketa".
+// Moj nalog: podaci naloga, link za zvaničnu prijavu na trku i "Moja anketa".
 
 if (!jeUlogovan()) idiNaPrijavu(ovaStrana());
 
@@ -14,19 +14,6 @@ function prikaziNalog(k) {
     $("d-user").textContent = k.username;
 }
 
-function prikaziTrku(mail) {
-    const prijava = JSON.parse(localStorage.getItem("prijavaTrka_" + mail) || "null");
-    if (!prijava) return;
-    $("nema-prijave").classList.add("hide");
-    $("ima-prijava").classList.remove("hide");
-    $("st-badge").classList.remove("hide");
-    $("t-start").textContent = prijava.start;
-    $("t-naziv").textContent = prijava.naziv;
-    $("t-broj").textContent = prijava.broj;
-    $("t-zona").textContent = prijava.zona;
-    $("t-majica").textContent = prijava.majica;
-}
-
 async function obrisiNalog() {
     if (!confirm("Da li si siguran da želiš trajno da obrišeš nalog? Brišu se i tvoja anketa i objave na forumu.")) return;
     try {
@@ -34,7 +21,6 @@ async function obrisiNalog() {
     } catch (e) {
         return alert(e.message);
     }
-    localStorage.removeItem("prijavaTrka_" + localStorage.getItem("aktivanEmail"));
     izlogujKorisnika();
     location.href = "profil.html";
 }
@@ -202,7 +188,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     // ono što već znamo lokalno, dok server ne odgovori
     prikaziNalog({ ime: localStorage.getItem("ulogovanKorisnik") || "Trkač", email: localStorage.getItem("aktivanEmail") || "",
                    username: localStorage.getItem("korisnickoIme") || "" });
-    prikaziTrku(localStorage.getItem("aktivanEmail"));
 
     // forma: sekunde 00–55, događaji
     $("af-sek").innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i * 5}">${String(i * 5).padStart(2, "0")}</option>`).join("");

@@ -115,7 +115,6 @@ hakaton/
 │   ├── zajednica.html          # forum: odeljci, ankete po opštinama, teme
 │   ├── profil.html             # prijava i registracija (sa kodom na email)
 │   ├── nalog.html              # moj nalog i moja anketa
-│   ├── prijava.html            # prijava na trku
 │   ├── css/style.css
 │   └── js/
 │       ├── api.js              # veza sa backendom, sesija, zajedničke funkcije

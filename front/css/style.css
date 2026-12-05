@@ -98,7 +98,6 @@ h2 { font-size: clamp(36px, 4.5vw, 54px); font-weight: 900; line-height: 0.98; m
 .stats > div:last-child, .info-strip > div:last-child { border-right: none; }
 .stats small, .info-strip small { display: block; font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.1em; margin-bottom: 6px; }
 .stats strong { font-size: 32px; font-weight: 900; }
-.stats strong.sm-st { font-size: 18px; }
 
 .card, .side-box, .reg-form { background: #ffffff; border: 1px solid #e2e8f0; padding: 28px; }
 .card { display: flex; flex-direction: column; justify-content: space-between; }
@@ -189,11 +188,6 @@ h2 { font-size: clamp(36px, 4.5vw, 54px); font-weight: 900; line-height: 0.98; m
 .p-row:last-child { border-bottom: none; }
 .p-row small { display: block; font-size: 10px; font-weight: 700; color: #64748b; letter-spacing: 0.1em; margin-bottom: 4px; }
 .p-row strong { font-family: system-ui, sans-serif; font-size: 14px; }
-.race-box { border: 1px solid #e2e8f0; padding: 20px; background: #f8fafc; }
-.race-box h3 { font-size: 26px; font-weight: 900; margin-top: 4px; }
-.bib { background: #09131d; color: #ffffff; padding: 10px 16px; text-align: center; }
-.bib small { display: block; font-size: 9px; color: #94a3b8; letter-spacing: 0.1em; }
-.bib strong { font-size: 24px; font-weight: 900; }
 
 /* CTA i Footer */
 .cta { background: #dc2626; color: #ffffff; padding: 75px 0; position: relative; overflow: hidden; }

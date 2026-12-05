@@ -10,8 +10,6 @@
 
 // ---------- pravila: vraćaju poruku greške ili "" ako je vrednost ispravna ----------
 const Pravila = {
-    obavezno: naziv => v => String(v).trim() ? "" : `${naziv} je obavezno polje.`,
-
     email: v => {
         const s = String(v).trim();
         if (!s) return "Upiši email adresu.";
@@ -56,34 +54,7 @@ const Pravila = {
         return "";
     },
 
-    telefon: v => {
-        const s = String(v).trim();
-        if (!s) return "Upiši broj telefona.";
-        if (!/^\+?[\d\s()/-]+$/.test(s)) return "Telefon sme da sadrži samo brojeve, razmake i znak + na početku.";
-        const cifre = s.replace(/\D/g, "").length;
-        if (cifre < 8 || cifre > 15) return "Broj telefona treba da ima od 8 do 15 cifara.";
-        return "";
-    },
-
-    // Godine na dan trke (17. april 2027): od 14 do 90.
-    datumRodjenja: v => {
-        if (!v) return "Izaberi datum rođenja.";
-        const d = new Date(v);
-        if (isNaN(d)) return "Datum nije ispravan.";
-        if (d > new Date()) return "Datum rođenja ne može biti u budućnosti.";
-        const trka = new Date("2027-04-17");
-        let god = trka.getFullYear() - d.getFullYear();
-        if (trka < new Date(trka.getFullYear(), d.getMonth(), d.getDate())) god--;
-        if (god < 14) return "Na dan trke moraš imati najmanje 14 godina.";
-        if (god > 90) return "Proveri datum rođenja.";
-        return "";
-    },
-
     kod: v => /^\d{6}$/.test(String(v).trim()) ? "" : "Kod ima tačno 6 cifara.",
-
-    izbor: naziv => v => v ? "" : `Izaberi ${naziv}.`,
-
-    stiklirano: poruka => v => v ? "" : poruka,
 };
 
 // ---------- prikaz greške ispod polja ----------
