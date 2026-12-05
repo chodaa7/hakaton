@@ -5,9 +5,12 @@ const LOKALNO = ["localhost", "127.0.0.1", ""].includes(location.hostname);
 const API_URL = LOKALNO ? "http://localhost:8000" : "https://api.bgmaratonforum.online";
 
 // ---------- sesija ----------
-// localStorage: token, korisnikId, korisnickoIme, ulogovanKorisnik (ime i prezime), aktivanEmail
+// localStorage: token, korisnikId, korisnickoIme, ulogovanKorisnik (ime i prezime), aktivanEmail, uloga
 const jeUlogovan = () => !!localStorage.getItem("token");
 const mojId = () => Number(localStorage.getItem("korisnikId")) || null;
+// Samo za prikaz dugmadi — server ionako proverava ulogu na svakoj ruti moderacije.
+const mojaUloga = () => (jeUlogovan() && localStorage.getItem("uloga")) || "korisnik";
+const jeModerator = () => ["moderator", "admin"].includes(mojaUloga());
 
 // Stara verzija sajta je čuvala nalog bez tokena — takav "nalog" više ne važi.
 if (!localStorage.getItem("token") && localStorage.getItem("ulogovanKorisnik")) {
@@ -21,11 +24,12 @@ function ulogujKorisnika(korisnik, token) {
     localStorage.setItem("korisnickoIme", korisnik.username);
     localStorage.setItem("ulogovanKorisnik", korisnik.ime);
     localStorage.setItem("aktivanEmail", korisnik.email);
+    localStorage.setItem("uloga", korisnik.uloga || "korisnik");
     osveziProfilKrug();
 }
 
 function izlogujKorisnika() {
-    ["token", "korisnikId", "korisnickoIme", "ulogovanKorisnik", "aktivanEmail"]
+    ["token", "korisnikId", "korisnickoIme", "ulogovanKorisnik", "aktivanEmail", "uloga"]
         .forEach(k => localStorage.removeItem(k));
     osveziProfilKrug();
 }
@@ -138,7 +142,7 @@ function kontaktLink(k) {
 }
 // Lepe adrese na serveru (/forum…, vidi .htaccess) → pravi .html fajl, da ?next= i linkovi rade svuda.
 const STRANE = { "": "index.html", pocetna: "index.html", forum: "zajednica.html",
-    prijava: "profil.html", nalog: "nalog.html" };
+    prijava: "profil.html", nalog: "nalog.html", admin: "admin.html" };
 const trenutniFajl = () => {
     const deo = location.pathname.replace(/\/+$/, "").split("/").pop();
     return deo.endsWith(".html") ? deo : (STRANE[deo] || "index.html");
@@ -168,7 +172,7 @@ function kartaAnkete(a, akcija = "") {
           <div>
             <div class="a-head">
               <span class="av">${esc(inicijaliKorisnika(a.author.username))}</span>
-              <div><strong>${esc(a.author.username)}</strong><small>${a.updated_at ? pre(a.updated_at) : "pregled"}</small></div>
+              <div><strong>${esc(a.author.username)}</strong>${znackaUloge(a.author)}<small>${a.updated_at ? pre(a.updated_at) : "pregled"}</small></div>
               <span class="pill pill-red">${esc(a.opstina.toUpperCase())}</span>
             </div>
             <div class="num"><strong>${tempo(a.pace_sec_per_km)}</strong><span>/KM</span></div>
@@ -235,6 +239,7 @@ function napraviUserMeni() {
         ? `<a href="nalog.html">Moj nalog</a>
            <a href="nalog.html#anketa">Moja anketa</a>
            <a href="zajednica.html?odeljak=zahtevi">Moji zahtevi <b class="meni-br" id="meni-br"></b></a>
+           <a href="admin.html" id="meni-admin" class="meni-admin"${jeModerator() ? "" : " hidden"}>Administracija</a>
            <button type="button" onclick="odjaviSe()">Odjavi se</button>`
         : `<a href="profil.html">Prijava</a>
            <a href="profil.html#registracija">Registracija</a>`;
@@ -373,6 +378,80 @@ function linkKolacicaUFuteru() {
     (futer.querySelector(".ft-bot > span:last-child") || futer).appendChild(b);
 }
 
+// ---------- moderacija: značke, prijava sadržaja, ban ----------
+const ULOGA_ZNACKA = { admin: "ADMIN", moderator: "MOD" };
+const znackaUloge = u => ULOGA_ZNACKA[u?.uloga] ? `<span class="pill pill-uloga">${ULOGA_ZNACKA[u.uloga]}</span>` : "";
+
+// Uloga se osveži sa servera pri svakom otvaranju stranice (admin je možda nekoga postavio za moderatora).
+async function osveziUlogu() {
+    if (!jeUlogovan()) return;
+    try {
+        const ja = await api("/auth/ja");
+        localStorage.setItem("uloga", ja.uloga || "korisnik");
+        document.getElementById("meni-admin")?.toggleAttribute("hidden", !jeModerator());
+    } catch { /* bez veze sa serverom — ostaje stara vrednost */ }
+}
+
+const RAZLOZI_PRIJAVE = ["Uvredljiv ili pretnja", "Spam ili reklama", "Lažni podaci", "Neprikladan sadržaj", "Drugo"];
+const TIP_PRIJAVE = { tema: "temu", komentar: "komentar", anketa: "anketu" };
+
+// Korisnik prijavljuje tuđu temu / komentar / anketu adminima.
+function prijaviSadrzaj(tip, id) {
+    if (!jeUlogovan()) return idiNaPrijavu(ovaStrana());
+    prozor({
+        eye: "— PRIJAVA ADMINIMA",
+        naslov: `PRIJAVI ${TIP_PRIJAVE[tip].toUpperCase()}`,
+        tekst: "Admini će pogledati prijavu i ukloniti sadržaj ako krši pravila foruma. Autor ne vidi ko ga je prijavio.",
+        sadrzaj: `
+          <select id="pr-razlog" class="modal-polje">${RAZLOZI_PRIJAVE.map(r => `<option>${r}</option>`).join("")}</select>
+          <textarea id="pr-opis" class="modal-polje" rows="3" maxlength="400" placeholder="Dodatno objašnjenje (nije obavezno)"></textarea>
+          <p class="form-greska hide" id="pr-greska"></p>`,
+        dugmad: [
+            { tekst: "POŠALJI PRIJAVU", onClick: async (zatvori, el) => {
+                const opis = el.querySelector("#pr-opis").value.trim();
+                const razlog = el.querySelector("#pr-razlog").value + (opis ? ": " + opis : "");
+                try {
+                    await api("/prijave", { metod: "POST", telo: { tip, objekat_id: id, razlog } });
+                    zatvori();
+                    prozor({ eye: "— HVALA", naslov: "PRIJAVA JE POSLATA", tekst: "Admini će je pogledati što pre.", dugmad: [{ tekst: "ZATVORI", klasa: "btn-lout" }] });
+                } catch (err) {
+                    const g = el.querySelector("#pr-greska"); g.textContent = err.message; g.classList.remove("hide");
+                }
+            } },
+            { tekst: "ODUSTANI", klasa: "btn-lout" },
+        ],
+    });
+}
+
+// Moderator: zabrana korisnika. posle() se zove kad ban uspe (npr. da se osveži stranica).
+function banujKorisnika(korisnik, posle = () => location.reload()) {
+    prozor({
+        eye: "— MODERACIJA",
+        naslov: `BANUJ: ${korisnik.username.toUpperCase()}`,
+        tekst: "Korisnik se odmah odjavljuje i ne može da se prijavi dok zabrana traje. Njegova anketa se ne prikazuje.",
+        sadrzaj: `
+          <select id="ban-dana" class="modal-polje">
+            <option value="1">1 dan</option><option value="7" selected>7 dana</option>
+            <option value="30">30 dana</option><option value="">Trajno</option>
+          </select>
+          <textarea id="ban-razlog" class="modal-polje" rows="3" maxlength="300" placeholder="Razlog (vidi ga korisnik kad pokuša da se prijavi)"></textarea>
+          <p class="form-greska hide" id="ban-greska"></p>`,
+        dugmad: [
+            { tekst: "BANUJ", onClick: async (zatvori, el) => {
+                const dana = el.querySelector("#ban-dana").value;
+                const razlog = el.querySelector("#ban-razlog").value.trim();
+                const g = el.querySelector("#ban-greska");
+                if (razlog.length < 3) { g.textContent = "Upiši razlog zabrane."; return g.classList.remove("hide"); }
+                try {
+                    await api(`/admin/korisnici/${korisnik.id}/ban`, { metod: "POST", telo: { dana: dana ? Number(dana) : null, razlog } });
+                    zatvori(); posle();
+                } catch (err) { g.textContent = err.message; g.classList.remove("hide"); }
+            } },
+            { tekst: "ODUSTANI", klasa: "btn-lout" },
+        ],
+    });
+}
+
 // Probudi server čim se otvori bilo koja stranica, da bude spreman dok korisnik popunjava formu.
 fetch(API_URL + "/boards", { signal: AbortSignal.timeout(75000) }).catch(() => {});
 
@@ -384,6 +463,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // prijava na trku je sada na zvaničnom sajtu — obriši stare lokalne zapise
     Object.keys(localStorage).filter(k => k.startsWith("prijavaTrka_")).forEach(k => localStorage.removeItem(k));
     osveziBrojacZahteva();
+    osveziUlogu();
     linkKolacicaUFuteru();
     if (procitajKolacic("kolacici") !== "prihvaceno") banerKolacica();
 });

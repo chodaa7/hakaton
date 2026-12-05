@@ -461,3 +461,37 @@ a.forum-row:hover .forum-ime strong { color: #dc2626; }
   .profil { width: 36px; height: 36px; }
   .burger { width: 36px; height: 36px; }
 }
+/* moderacija */
+.user-meni a[hidden] { display: none; }
+.user-meni .meni-admin { color: #dc2626; }
+.pill-uloga { background: #09131d; color: #ffffff; font-weight: 800; letter-spacing: 0.08em; margin-left: 8px; vertical-align: middle; }
+.post-head .pill-uloga { font-size: 9px; }
+.link-dugme.sivo { color: #94a3b8; }
+.link-dugme.sivo:hover { color: #dc2626; }
+.k-akcije { margin-left: auto; display: flex; gap: 14px; }
+.komentar-head .k-akcije .link-dugme { margin-left: 0; }
+.ft-akcije { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.post-akcije { flex-wrap: wrap; justify-content: flex-end; }
+/* stranica Administracija */
+.adm-alati { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; background: #ffffff; border: 1px solid #e2e8f0; padding: 18px 20px; margin-bottom: 18px; }
+.adm-alati label:not(.chk) { display: flex; flex-direction: column; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #64748b; font-family: system-ui, sans-serif; }
+.adm-alati select, .adm-alati input:not([type=checkbox]) { padding: 10px 12px; border: 1px solid #cbd5e1; background: #ffffff; color: #09131d; font-size: 13px; font-family: system-ui, sans-serif; min-width: 160px; }
+.adm-alati .chk { padding-bottom: 10px; color: #09131d; }
+.adm-pretraga { flex: 1; min-width: 220px; }
+.adm-lista { display: flex; flex-direction: column; gap: 14px; }
+.adm-card { background: #ffffff; border: 1px solid #e2e8f0; border-left: 3px solid #09131d; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.adm-card.adm-banovan { border-left-color: #dc2626; background: #fffafa; }
+.adm-red { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.adm-ko { flex: 1; min-width: 200px; }
+.adm-ko strong { font-size: 17px; }
+.adm-ko small { display: block; font-size: 12px; color: #64748b; font-family: system-ui, sans-serif; }
+.adm-meta { font-size: 12px; color: #64748b; font-family: system-ui, sans-serif; }
+.adm-meta strong { color: #09131d; }
+.adm-ban { font-size: 12px; font-weight: 700; color: #b91c1c; font-family: system-ui, sans-serif; }
+.adm-akcije { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.adm-akcije a { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: #09131d; margin-right: auto; }
+.adm-log { display: grid; grid-template-columns: 150px 140px 1fr; gap: 14px; align-items: center; background: #ffffff; border: 1px solid #e2e8f0; padding: 12px 16px; }
+.adm-log small { font-size: 12px; color: #64748b; font-family: system-ui, sans-serif; }
+.adm-log p { font-size: 13px; font-family: system-ui, sans-serif; color: #09131d; }
+.adm-log .pill { justify-self: start; }
+@media (max-width: 640px) { .adm-log { grid-template-columns: 1fr; gap: 6px; } }

@@ -43,3 +43,6 @@ services:
         sync: false
       - key: EMAILJS_PRIVATE_KEY
         sync: false
+      # Emailovi admina foruma, odvojeni zarezom (upisuje se ručno na Renderu → Environment).
+      - key: ADMIN_EMAILS
+        sync: false

@@ -58,6 +58,7 @@ Uz to postoji i **opšta diskusija**: teme i komentari o opremi, ishrani, rutama
 | 🗺️ | **Odeljci po opštinama** | 17 beogradskih opština, od Barajeva do Zvezdare, svaka sa svojim spiskom trkača. |
 | 🤝 | **Zahtevi za trening** | Pošalji, prihvati, odbij ili povuci zahtev. Kontakt se otkriva tek posle prihvatanja. |
 | 💬 | **Forum** | Teme i komentari u opštoj diskusiji. Svako može da menja i briše samo svoje objave. |
+| 🛡️ | **Moderacija** | Uloge (korisnik, moderator, admin), prijava tuđeg sadržaja, brisanje, ban na 1/7/30 dana ili trajno, dnevnik moderacije i stranica **Administracija**. |
 | ⏱️ | **Odbrojavanje do starta** | Početna strana broji dane, sate, minute i sekunde do maratona i prikazuje žive podatke iz foruma. |
 | 👤 | **Moj nalog** | Pregled naloga, upravljanje anketom, brisanje naloga zajedno sa svim podacima. |
 
@@ -115,12 +116,14 @@ hakaton/
 │   ├── zajednica.html          # forum: odeljci, ankete po opštinama, teme
 │   ├── profil.html             # prijava i registracija (sa kodom na email)
 │   ├── nalog.html              # moj nalog i moja anketa
+│   ├── admin.html              # administracija (samo moderatori i admini)
 │   ├── css/style.css
 │   └── js/
 │       ├── api.js              # veza sa backendom, sesija, zajedničke funkcije
 │       ├── pocetna.js          # odbrojavanje i podaci za početnu
 │       ├── zajednica.js        # forum, ankete, zahtevi
 │       ├── nalog.js            # stranica naloga
+│       ├── admin.js            # prijave, korisnici i ban, dnevnik moderacije
 │       └── validacija.js       # provera formi
 │
 ├── back/                       # FastAPI backend
@@ -134,7 +137,8 @@ hakaton/
 │   └── .env.example            # primer podešavanja
 │
 ├── .github/workflows/
-│   └── deploy-front.yml        # automatska objava frontenda na Loopiu
+│   ├── deploy-front.yml        # automatska objava frontenda na Loopiu
+│   └── budi-server.yml         # ping backenda na 5 min da Render ne zaspi
 └── render.yaml                 # Render Blueprint: baza + backend
 ```
 
@@ -204,6 +208,7 @@ Sve se podešavaju u `back/.env` lokalno, odnosno u **Environment** na Renderu.
 | `EMAILJS_TEMPLATE_ID` | ✅* | ID šablona (parametri: `email`, `to_name`, `passcode`) |
 | `EMAILJS_PUBLIC_KEY` | ✅* | Javni ključ EmailJS naloga |
 | `EMAILJS_PRIVATE_KEY` | ✅* | Privatni ključ, **tajna**, nikad u kodu ni na GitHubu |
+| `ADMIN_EMAILS` | | Emailovi naloga koji su **admini** foruma, odvojeni zarezom. Admin se postavlja samo ovde, nikad sa sajta |
 | `DEV` | | `1` = kod se ispisuje u konzolu umesto slanja. **Samo lokalno.** |
 
 \* Obavezno na produkciji. Lokalno može da se zameni sa `DEV=1`.
@@ -262,6 +267,18 @@ Rute označene sa 🔒 traže zaglavlje `Authorization: Bearer <token>`.
 | `POST` | `/zahtevi/{id}/prihvati` 🔒 | Prihvatanje, posle čega oboje vide kontakt |
 | `POST` | `/zahtevi/{id}/odbij` 🔒 | Odbijanje zahteva |
 | `DELETE` | `/zahtevi/{id}` 🔒 | Povlačenje poslatog zahteva |
+| `POST` | `/prijave` 🔒 | Prijava tuđe teme, komentara ili ankete adminima |
+| `GET` | `/admin/prijave` 🛡️ | Prijave (`?status=otvorena\|obrisano\|odbacena\|sve`) |
+| `POST` | `/admin/prijave/{id}/obrisi` 🛡️ | Briše prijavljeni sadržaj i zatvara sve prijave za njega |
+| `POST` | `/admin/prijave/{id}/odbaci` 🛡️ | Odbacuje prijavu |
+| `DELETE` | `/admin/ankete/{id}` 🛡️ | Uklanja tuđu anketu |
+| `GET` | `/admin/korisnici` 🛡️ | Pretraga korisnika (`?q=`, `?samo_banovani=true`) |
+| `POST` | `/admin/korisnici/{id}/ban` 🛡️ | Ban na `dana` dana ili trajno (`dana: null`), uz razlog |
+| `DELETE` | `/admin/korisnici/{id}/ban` 🛡️ | Skidanje bana |
+| `PUT` | `/admin/korisnici/{id}/uloga` 👑 | Postavljanje ili uklanjanje moderatora (samo admin) |
+| `GET` | `/admin/dnevnik` 🛡️ | Dnevnik moderacije |
+
+🔒 = prijavljen korisnik • 🛡️ = moderator ili admin • 👑 = samo admin. `DELETE /posts/{id}` i `DELETE /comments/{id}` moderator sme i za tuđe objave.
 
 </details>
 
@@ -302,6 +319,7 @@ erDiagram
     BOARDS ||--o{ ANKETE : "opština"
     POSTS ||--o{ COMMENTS : ima
     ANKETE ||--o{ ZAHTEVI : povod
+    USERS ||--o{ PRIJAVE : "prijavljuje / prijavljen"
 ```
 
 | Tabela | Šta čuva |
@@ -313,6 +331,10 @@ erDiagram
 | `posts`, `comments` | Teme i komentari na forumu |
 | `ankete` | Anketa za partnera (kontakt je privatan i nikad se ne vraća u javnom spisku) |
 | `zahtevi` | Zahtevi za trening sa statusom `ceka`, `prihvacen` ili `odbijen` |
+| `prijave` | Prijave sadržaja: tip, kratak pregled, razlog, status `otvorena`, `obrisano` ili `odbacena` |
+| `mod_dnevnik` | Dnevnik moderacije: ko je šta obrisao, banovao ili kome promenio ulogu |
+
+Uz to `users` ima `uloga` (`korisnik`, `moderator`, `admin`), `banovan_do` i `ban_razlog`.
 
 Brisanje naloga kaskadno briše njegove sesije, anketu, teme i komentare (`ON DELETE CASCADE`).
 
@@ -332,6 +354,8 @@ Brisanje naloga kaskadno briše njegove sesije, anketu, teme i komentare (`ON DE
 | **Privatnost kontakta** | Kontakt iz ankete vidi samo trkač čiji je zahtev prihvaćen |
 | **Vlasništvo** | Korisnik se uvek uzima iz tokena, nikad iz tela zahteva. Menjati se mogu samo svoje objave |
 | **Tajne** | `.env` je u `.gitignore`. EmailJS privatni ključ postoji samo na serveru |
+| **Uloge** | Admini se određuju samo listom `ADMIN_EMAILS` na serveru. Moderatore postavlja admin. Uloga se proverava na serveru na svakoj ruti moderacije |
+| **Ban** | Banovan korisnik se odmah odjavljuje sa svih uređaja, ne može da se prijavi, a njegova anketa se ne prikazuje. Moderator ne može da banuje admina ni drugog moderatora |
 
 ---
 

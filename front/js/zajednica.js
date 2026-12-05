@@ -31,6 +31,13 @@ const dugmeAnkete = () => jeUlogovan() && mojaAnketa
     ? `<a href="nalog.html#anketa" class="btn btn-lout">MOJA ANKETA</a>`
     : `<a href="nalog.html${param.get("opstina") ? "?opstina=" + encodeURIComponent(param.get("opstina")) : ""}#anketa" data-nalog="registracija" class="btn btn-red">NAPRAVI ANKETU →</a>`;
 
+// Moderator sme da banuje običnog korisnika; moderatora samo admin; admina niko (admini su na serveru).
+const mozeBan = u => jeModerator() && u.id !== mojId() && u.uloga !== "admin"
+    && (u.uloga !== "moderator" || mojaUloga() === "admin");
+const dugmeBan = u => mozeBan(u) ? `<button type="button" class="link-dugme crveno" data-banuj="${u.id}" data-ime="${esc(u.username)}">BANUJ</button>` : "";
+const dugmePrijavi = (tip, id, autor) => jeUlogovan() && autor.id !== mojId()
+    ? `<button type="button" class="link-dugme sivo" data-prijavi="${tip}" data-id="${id}" title="Prijavi adminima">⚑ PRIJAVI</button>` : "";
+
 const avatar = username => `<span class="av">${esc(inicijaliKorisnika(username))}</span>`;
 const skrati = (tekst, n) => tekst.length > n ? tekst.slice(0, n).trimEnd() + "…" : tekst;
 
@@ -114,6 +121,13 @@ function odnos(userId) {
 }
 
 function akcijaNaKartici(a) {
+    const dodatno = dugmePrijavi("anketa", a.id, a.author)
+        + (jeModerator() && a.author.id !== mojId() ? `<button type="button" class="link-dugme crveno" data-ukloni-anketu="${a.id}">UKLONI</button>` : "")
+        + dugmeBan(a.author);
+    return `<span class="ft-akcije">${dodatno}${glavnaAkcija(a)}</span>`;
+}
+
+function glavnaAkcija(a) {
     if (a.author.id === mojId()) return `<a href="nalog.html#anketa">TVOJA ANKETA ↗</a>`;
     switch (odnos(a.author.id)) {
         case "partner":  return `<a href="zajednica.html?odeljak=zahtevi#partneri" class="zeleno">PARTNERI ✓</a>`;
@@ -243,6 +257,26 @@ document.addEventListener("click", e => {
     if (b) javiSe(Number(b.dataset.javi));
 });
 
+// moderacija na forumu: prijava, ban, uklanjanje ankete
+document.addEventListener("click", e => {
+    const pr = e.target.closest("[data-prijavi]");
+    if (pr) return prijaviSadrzaj(pr.dataset.prijavi, Number(pr.dataset.id));
+    const ban = e.target.closest("[data-banuj]");
+    if (ban) return banujKorisnika({ id: Number(ban.dataset.banuj), username: ban.dataset.ime });
+    const uk = e.target.closest("[data-ukloni-anketu]");
+    if (uk) prozor({
+        eye: "— MODERACIJA", naslov: "UKLONITI ANKETU?",
+        tekst: "Anketa se briše sa foruma i upisuje u dnevnik moderacije. Korisnik može da napravi novu.",
+        dugmad: [
+            { tekst: "UKLONI", onClick: async zatvori => {
+                try { await api(`/admin/ankete/${uk.dataset.ukloniAnketu}`, { metod: "DELETE" }); zatvori(); location.reload(); }
+                catch (err) { alert(err.message); }
+            } },
+            { tekst: "OTKAŽI", klasa: "btn-lout" },
+        ],
+    });
+});
+
 // ---------- 3) opšta diskusija ----------
 async function prikaziOpstu() {
     const opsta = opstaOdeljak();
@@ -305,6 +339,7 @@ async function prikaziTemu(id) {
     catch (err) { return prikaziGresku(err.status === 404 ? "Ova tema ne postoji ili je obrisana." : err.message); }
     const moja = t.author.id === mojId();
     const ovde = `zajednica.html?tema=${t.id}`;
+    const brisanje = moja || jeModerator();
 
     zaglavlje({
         mrvice: [["Forum", "zajednica.html"], ["Opšta diskusija", "zajednica.html?odeljak=opsta"], [skrati(t.title, 40)]],
@@ -315,8 +350,8 @@ async function prikaziTemu(id) {
 
     $("z-sadrzaj").innerHTML = `
       <article class="post" id="post">
-        <div class="post-head">${avatar(t.author.username)}<div><strong>${esc(t.author.username)}</strong><small>${pre(t.created_at)}</small></div>
-          ${moja ? `<div class="post-akcije"><button type="button" class="link-dugme" id="p-izmeni">IZMENI</button><button type="button" class="link-dugme crveno" id="p-obrisi">OBRIŠI</button></div>` : ""}</div>
+        <div class="post-head">${avatar(t.author.username)}<div><strong>${esc(t.author.username)}</strong>${znackaUloge(t.author)}<small>${pre(t.created_at)}</small></div>
+          <div class="post-akcije">${moja ? `<button type="button" class="link-dugme" id="p-izmeni">IZMENI</button>` : ""}${brisanje ? `<button type="button" class="link-dugme crveno" id="p-obrisi">OBRIŠI</button>` : ""}${dugmeBan(t.author)}${dugmePrijavi("tema", t.id, t.author)}</div></div>
         <div class="post-telo" id="p-telo">${telo(t.body)}</div>
       </article>
 
@@ -326,8 +361,8 @@ async function prikaziTemu(id) {
           <div class="komentar" id="k-${k.id}">
             ${avatar(k.author.username)}
             <div class="komentar-sadrzaj">
-              <div class="komentar-head"><strong>${esc(k.author.username)}</strong>${k.author.id === t.author.id ? `<span class="pill">AUTOR TEME</span>` : ""}<small>${pre(k.created_at)}</small>
-                ${k.author.id === mojId() ? `<button type="button" class="link-dugme crveno" data-obrisi-k="${k.id}">OBRIŠI</button>` : ""}</div>
+              <div class="komentar-head"><strong>${esc(k.author.username)}</strong>${znackaUloge(k.author)}${k.author.id === t.author.id ? `<span class="pill">AUTOR TEME</span>` : ""}<small>${pre(k.created_at)}</small>
+                <span class="k-akcije">${k.author.id === mojId() || jeModerator() ? `<button type="button" class="link-dugme crveno" data-obrisi-k="${k.id}">OBRIŠI</button>` : ""}${dugmeBan(k.author)}${dugmePrijavi("komentar", k.id, k.author)}</span></div>
               <p>${telo(k.body)}</p>
             </div>
           </div>`).join("") || `<p class="sub-dark">Još nema odgovora. Budi prvi.</p>`}
@@ -362,7 +397,9 @@ async function prikaziTemu(id) {
 
     // brisanje svog komentara
     document.querySelectorAll("[data-obrisi-k]").forEach(b => b.addEventListener("click", () => prozor({
-        naslov: "OBRISATI ODGOVOR?", tekst: "Odgovor se trajno briše.",
+        naslov: "OBRISATI ODGOVOR?",
+        tekst: b.closest(".komentar").querySelector("strong").textContent === localStorage.getItem("korisnickoIme")
+            ? "Odgovor se trajno briše." : "Brišeš tuđi odgovor kao moderator — akcija se upisuje u dnevnik moderacije.",
         dugmad: [
             { tekst: "OBRIŠI", onClick: async zatvori => {
                 try { await api(`/comments/${b.dataset.obrisiK}`, { metod: "DELETE" }); zatvori(); prikaziTemu(t.id); }
@@ -372,8 +409,22 @@ async function prikaziTemu(id) {
         ],
     })));
 
+    // brisanje teme: autor ili moderator
+    $("p-obrisi")?.addEventListener("click", () => prozor({
+        naslov: "OBRISATI TEMU?",
+        tekst: moja ? "Tema i svi odgovori na nju se trajno brišu."
+                    : "Brišeš tuđu temu kao moderator — tema i svi odgovori se brišu, a akcija se upisuje u dnevnik.",
+        dugmad: [
+            { tekst: "OBRIŠI TEMU", onClick: async () => {
+                try { await api(`/posts/${t.id}`, { metod: "DELETE" }); location.href = "zajednica.html?odeljak=opsta"; }
+                catch (err) { alert(err.message); }
+            } },
+            { tekst: "OTKAŽI", klasa: "btn-lout" },
+        ],
+    }));
+
     if (!moja) return;
-    // izmena i brisanje svoje teme
+    // izmena svoje teme
     $("p-izmeni").addEventListener("click", () => {
         $("p-telo").innerHTML = `
           <form id="p-forma" class="reg-form p-forma" novalidate>
@@ -393,16 +444,6 @@ async function prikaziTemu(id) {
             } catch (err) { $("p-greska").textContent = err.message; $("p-greska").classList.remove("hide"); }
         });
     });
-    $("p-obrisi").addEventListener("click", () => prozor({
-        naslov: "OBRISATI TEMU?", tekst: "Tema i svi odgovori na nju se trajno brišu.",
-        dugmad: [
-            { tekst: "OBRIŠI TEMU", onClick: async () => {
-                try { await api(`/posts/${t.id}`, { metod: "DELETE" }); location.href = "zajednica.html?odeljak=opsta"; }
-                catch (err) { alert(err.message); }
-            } },
-            { tekst: "OTKAŽI", klasa: "btn-lout" },
-        ],
-    }));
 }
 
 // ---------- 5) moji zahtevi ----------

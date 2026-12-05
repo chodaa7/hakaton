@@ -1,7 +1,11 @@
-from datetime import datetime
-from typing import Literal
+from datetime import datetime, timezone
+from typing import Annotated, Literal
 import re
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator, model_validator
+
+# Vremena iz baze su u UTC-u bez oznake zone; u JSON idu sa +00:00, pa ih browser tačno prevede.
+Vreme = Annotated[datetime, PlainSerializer(
+    lambda d: (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).isoformat(), return_type=str)]
 
 class Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -34,9 +38,10 @@ class KodPoslat(BaseModel):
     email: str
 
 class UserOut(Out):
-    """Javni podaci: vide ih svi na forumu."""
+    """Javni podaci: vide ih svi na forumu (uloga: korisnik | moderator | admin)."""
     id: int
     username: str
+    uloga: str = "korisnik"
 
 class Ja(UserOut):
     """Podaci za vlasnika naloga."""
@@ -71,14 +76,14 @@ class CommentCreate(BaseModel):
 class CommentOut(Out):
     id: int
     body: str
-    created_at: datetime
+    created_at: Vreme
     author: UserOut
 
 class PostOut(Out):
     id: int
     title: str
     body: str
-    created_at: datetime
+    created_at: Vreme
     board_id: int
     author: UserOut
     broj_komentara: int = 0
@@ -134,8 +139,8 @@ class AnketaOut(Out):
     cilj: str
     termini: list[str]
     about: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: Vreme
+    updated_at: Vreme
     author: UserOut
 
 class AnketaMoja(AnketaOut):
@@ -158,8 +163,8 @@ class ZahtevOut(BaseModel):
     smer: Literal["primljen", "poslat"]
     status: Literal["ceka", "prihvacen", "odbijen", "bez_odgovora"]  # pošiljalac odbijen vidi kao "bez_odgovora"
     poruka: str
-    created_at: datetime
-    odgovoreno_at: datetime | None
+    created_at: Vreme
+    odgovoreno_at: Vreme | None
     drugi: UserOut                    # druga osoba u zahtevu
     anketa: AnketaOut | None          # njena anketa (javni podaci)
     kontakt: Kontakt | None = None    # samo kad je zahtev prihvaćen
@@ -168,3 +173,54 @@ class ZahteviOut(BaseModel):
     primljeni: list[ZahtevOut]
     poslati: list[ZahtevOut]
     partneri: list[ZahtevOut]
+
+
+# ---------- moderacija ----------
+TipPrijave = Literal["tema", "komentar", "anketa"]
+
+class PrijavaIn(BaseModel):
+    tip: TipPrijave
+    objekat_id: int
+    razlog: str = Field(min_length=3, max_length=500)
+
+class PrijavaOut(Out):
+    id: int
+    tip: str
+    objekat_id: int
+    tema_id: int | None
+    pregled: str
+    razlog: str
+    status: str
+    created_at: Vreme
+    reseno_at: Vreme | None
+    prijavio: UserOut | None
+    autor: UserOut | None
+
+class KorisnikAdmin(Out):
+    """Korisnik kako ga vidi moderator: sa emailom i stanjem zabrane."""
+    id: int
+    username: str
+    ime: str
+    email: str
+    uloga: str
+    created_at: Vreme
+    banovan_do: Vreme | None
+    ban_razlog: str | None
+    banovan: bool = False
+    broj_tema: int = 0
+    broj_komentara: int = 0
+
+class BanIn(BaseModel):
+    dana: int | None = Field(default=None, ge=1, le=3650)   # None = trajno
+    razlog: str = Field(min_length=3, max_length=300)
+
+class UlogaIn(BaseModel):
+    uloga: Literal["korisnik", "moderator"]
+
+class ModAkcijaOut(Out):
+    id: int
+    moderator: str
+    akcija: str
+    korisnik: str | None
+    opis: str
+    created_at: Vreme
