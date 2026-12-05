@@ -312,6 +312,68 @@ async function osveziBrojacZahteva() {
     if (mb) mb.textContent = n > 0 ? n : "";
 }
 
+// ---------- kolačići (cookies) ----------
+// Sajt koristi samo neophodne kolačiće i localStorage — nema reklama ni praćenja.
+// Izbor korisnika čuva se u kolačiću "kolacici" godinu dana.
+function postaviKolacic(ime, vrednost, dana = 365) {
+    const bezbedno = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${ime}=${encodeURIComponent(vrednost)}; max-age=${dana * 86400}; path=/; SameSite=Lax${bezbedno}`;
+}
+
+function procitajKolacic(ime) {
+    const par = document.cookie.split("; ").find(c => c.startsWith(ime + "="));
+    return par ? decodeURIComponent(par.slice(ime.length + 1)) : null;
+}
+
+function banerKolacica(otvoriDetalje = false) {
+    document.getElementById("kolacici")?.remove();
+    const el = document.createElement("div");
+    el.id = "kolacici";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", "Obaveštenje o kolačićima");
+    el.innerHTML = `
+        <div class="kol-tekst">
+            <strong>🍪 KOLAČIĆI</strong>
+            <p>Koristimo samo neophodne kolačiće i lokalno skladište browsera — da ostaneš prijavljen i da zapamtimo tvoj izbor. Nema reklama ni praćenja.</p>
+            <ul class="kol-detalji" ${otvoriDetalje ? "" : "hidden"}>
+                <li><b>kolacici</b> (kolačić, 1 godina) — pamti da si video ovo obaveštenje</li>
+                <li><b>token</b> (localStorage) — tvoja prijava na nalog, briše se kad se odjaviš</li>
+                <li><b>podaci naloga</b> (localStorage) — ime i email za prikaz u meniju</li>
+                <li><b>prijava na trku</b> (localStorage) — distanca, startni broj i majica</li>
+            </ul>
+        </div>
+        <div class="kol-dugmad">
+            <button type="button" class="btn btn-rout" data-k="detalji">${otvoriDetalje ? "SAKRIJ" : "DETALJI"}</button>
+            <button type="button" class="btn btn-red" data-k="ok">PRIHVATAM</button>
+        </div>`;
+    el.addEventListener("click", e => {
+        const k = e.target.dataset?.k;
+        if (k === "detalji") {
+            const lista = el.querySelector(".kol-detalji");
+            lista.hidden = !lista.hidden;
+            e.target.textContent = lista.hidden ? "DETALJI" : "SAKRIJ";
+        } else if (k === "ok") {
+            postaviKolacic("kolacici", "prihvaceno");
+            el.classList.remove("vidljivo");
+            setTimeout(() => el.remove(), 300);
+        }
+    });
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("vidljivo"));
+}
+
+// Link "Kolačići" u podnožju svake stranice — ponovo otvara obaveštenje.
+function linkKolacicaUFuteru() {
+    const futer = document.querySelector("footer");
+    if (!futer || futer.querySelector(".kol-link")) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "kol-link";
+    b.textContent = "KOLAČIĆI";
+    b.addEventListener("click", () => banerKolacica(true));
+    (futer.querySelector(".ft-bot > span:last-child") || futer).appendChild(b);
+}
+
 // Probudi server čim se otvori bilo koja stranica, da bude spreman dok korisnik popunjava formu.
 fetch(API_URL + "/boards", { signal: AbortSignal.timeout(75000) }).catch(() => {});
 
@@ -321,4 +383,6 @@ document.addEventListener("DOMContentLoaded", () => {
     osveziProfilKrug();
     localStorage.removeItem("tema"); // stara opcija svetle teme je uklonjena
     osveziBrojacZahteva();
+    linkKolacicaUFuteru();
+    if (procitajKolacic("kolacici") !== "prihvaceno") banerKolacica();
 });
