@@ -295,7 +295,7 @@ def delete_me(user: models.User = Depends(current_user), db: Session = Depends(g
 # ---------- odeljci ----------
 @app.get("/boards", response_model=list[schemas.BoardOut])
 def list_boards(db: Session = Depends(get_db)):
-    return db.query(models.Board).filter(models.Board.parent_id.is_(None)).all()
+    return db.query(models.Board).filter(models.Board.parent_id.is_(None)).order_by(models.Board.id).all()
 
 # ---------- teme (opšta diskusija) ----------
 @app.get("/boards/{board_id}/posts", response_model=list[schemas.PostOut])

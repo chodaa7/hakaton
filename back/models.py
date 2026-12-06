@@ -39,7 +39,7 @@ class Board(Base):
     name: Mapped[str] = mapped_column(String(100))
     kind: Mapped[str] = mapped_column(String(20), default="general")
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("boards.id"))
-    children: Mapped[list["Board"]] = relationship()
+    children: Mapped[list["Board"]] = relationship(order_by="Board.id")  # redosled kao u spisku opština (seed)
 
 class Post(Base):
     __tablename__ = "posts"
