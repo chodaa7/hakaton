@@ -157,8 +157,8 @@ hakaton/
 ### 1. Kloniraj repozitorijum
 
 ```bash
-git clone https://github.com/artemErmolin28/hzs9-domaci-principi.git
-cd hzs9-domaci-principi
+git clone https://github.com/chodaa7/hakaton.git
+cd hakaton
 ```
 
 ### 2. Napravi bazu
