@@ -1,4 +1,4 @@
-"""Zaštita od zloupotrebe: ograničenje broja pokušaja (rate limit) i veličine zahteva.
+"""Zaštita od zloupotrebe: ograničenje broja pokušaja (rate limit) i veličine zahteva (main.py: max_body_size).
 
 Brojači se čuvaju u memoriji procesa — dovoljno za jedan uvicorn proces.
 Ako backend radi iza proxy-ja (Render, nginx, Cloudflare…), postavi BROJ_PROKSIJA u .env
@@ -7,7 +7,6 @@ Ako backend radi iza proxy-ja (Render, nginx, Cloudflare…), postavi BROJ_PROKS
 import os, threading, time
 from collections import defaultdict, deque
 from fastapi import HTTPException, Request
-from fastapi.responses import JSONResponse
 
 MAX_VELICINA_ZAHTEVA = 64 * 1024   # 64 KB je više nego dovoljno za temu od 10 000 znakova
 
@@ -45,10 +44,3 @@ def ip(request: Request) -> str:
         if len(adrese) >= n:
             return adrese[-n]
     return request.client.host if request.client else "nepoznato"
-
-async def ogranici_velicinu(request: Request, call_next):
-    """Middleware: odbij telo zahteva veće od MAX_VELICINA_ZAHTEVA (413)."""
-    duzina = request.headers.get("content-length")
-    if duzina and duzina.isdigit() and int(duzina) > MAX_VELICINA_ZAHTEVA:
-        return JSONResponse({"detail": "Zahtev je prevelik"}, status_code=413)
-    return await call_next(request)

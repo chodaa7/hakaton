@@ -63,8 +63,8 @@ def postavi_admine():
 postavi_admine()
 
 # /docs i /openapi.json samo lokalno (DEV=1), ne na sajtu
-app = FastAPI(**({} if os.getenv("DEV") == "1" else {"docs_url": None, "redoc_url": None, "openapi_url": None}))
-app.middleware("http")(zastita.ogranici_velicinu)
+app = FastAPI(max_body_size=zastita.MAX_VELICINA_ZAHTEVA,   # broji stvarne bajtove, i bez Content-Length
+              **({} if os.getenv("DEV") == "1" else {"docs_url": None, "redoc_url": None, "openapi_url": None}))
 
 # CORS: API sme da zove samo naš sajt (+ localhost za razvoj). Lista domena iz .env.
 CORS_ORIGINS = [o.strip() for o in os.getenv(
@@ -75,15 +75,28 @@ app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS,
                    allow_headers=["Authorization", "Content-Type"])
 
 # ---------- lozinke i tokeni ----------
+# Format: pbkdf2_sha256$<iteracija>$<salt>$<heš>. Stari format „salt:heš“ je 200 000 iteracija
+# i prepisuje se novim pri sledećoj uspešnoj prijavi (zastarela_lozinka).
+ITERACIJE = 600_000   # OWASP preporuka za PBKDF2-HMAC-SHA256
+
 def hash_password(p: str) -> str:
     salt = os.urandom(16)
-    h = hashlib.pbkdf2_hmac("sha256", p.encode(), salt, 200_000)
-    return salt.hex() + ":" + h.hex()
+    h = hashlib.pbkdf2_hmac("sha256", p.encode(), salt, ITERACIJE)
+    return f"pbkdf2_sha256${ITERACIJE}${salt.hex()}${h.hex()}"
 
 def check_password(p: str, stored: str) -> bool:
-    salt, h = stored.split(":")
-    novo = hashlib.pbkdf2_hmac("sha256", p.encode(), bytes.fromhex(salt), 200_000)
+    if stored.startswith("pbkdf2_sha256$"):
+        _, n, salt, h = stored.split("$")
+    else:
+        (salt, h), n = stored.split(":"), 200_000
+    novo = hashlib.pbkdf2_hmac("sha256", p.encode(), bytes.fromhex(salt), int(n))
     return hmac.compare_digest(novo.hex(), h)
+
+def zastarela_lozinka(stored: str) -> bool:
+    return not stored.startswith(f"pbkdf2_sha256${ITERACIJE}$")
+
+# Kad nalog ne postoji, lozinka se ipak proverava (protiv ovog heša), da vreme odgovora ne oda ko ima nalog.
+LAZNI_HES = hash_password(secrets.token_hex(16))
 
 def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
@@ -222,12 +235,16 @@ def register(data: schemas.UserCreate, request: Request, db: Session = Depends(g
         U.email == data.email,
         and_(func.lower(U.username) == data.username.lower(), U.created_at < sad() - timedelta(minutes=30)),
     )).delete(synchronize_session=False)
-    if db.query(U).filter(U.email == data.email).first():
-        raise HTTPException(409, "Nalog sa ovim emailom već postoji")
+    hes = hash_password(data.password)   # pre provera, da vreme odgovora bude isto
     if db.query(U).filter(func.lower(U.username) == data.username.lower()).first():
-        raise HTTPException(409, "Korisničko ime je zauzeto")
+        raise HTTPException(409, "Korisničko ime je zauzeto")   # korisnička imena su ionako javna
+    if db.query(U).filter(U.email == data.email).first():
+        # Ne odaje se da email ima nalog: isti odgovor kao kad je kod poslat, ali mejl ne ide.
+        # shortcut: vlasnik ne dobija obaveštenje; za to treba poseban EmailJS šablon.
+        db.commit()
+        return schemas.KodPoslat(email=data.email)
     user = U(username=data.username, ime=data.ime.strip(), email=data.email,
-             password_hash=hash_password(data.password), verifikovan=False)
+             password_hash=hes, verifikovan=False)
     db.add(user); db.flush()
     return posalji_novi_kod(db, user, posle_lozinke=True, registracija=True)
 
@@ -240,10 +257,12 @@ def login(data: schemas.Login, request: Request, db: Session = Depends(get_db)):
     zastita.ogranici(f"prijava:{email}:{zastita.ip(request)}", 8, 600, "Previše pokušaja prijave za ovaj nalog")
     zastita.ogranici(f"prijava:{email}", 50, 600, "Previše pokušaja prijave za ovaj nalog")
     user = po_emailu(db, email)
-    if not user or not check_password(data.password, user.password_hash):
+    if not check_password(data.password, user.password_hash if user else LAZNI_HES) or not user:
         raise HTTPException(401, "Pogrešan email ili lozinka")
     if je_banovan(user):
         raise greska_ban(user)
+    if zastarela_lozinka(user.password_hash):
+        user.password_hash = hash_password(data.password)
     return posalji_novi_kod(db, user, posle_lozinke=True)
 
 @app.post("/auth/potvrdi", response_model=schemas.TokenOut)

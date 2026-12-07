@@ -50,8 +50,9 @@ function prikaziAnketu() {
             <div class="prazna-anketa">
               <div><h3>JOŠ NEMAŠ ANKETU</h3>
               <p class="sub-dark m0">Napravi je za dva minuta: opština, tempo i kada trčiš. Bez ankete ne možeš da šalješ zahteve drugim trkačima.</p></div>
-              <button type="button" class="btn btn-red" onclick="otvoriFormu()">NAPRAVI ANKETU →</button>
+              <button type="button" class="btn btn-red" id="btn-napravi">NAPRAVI ANKETU →</button>
             </div>`);
+        $("btn-napravi").addEventListener("click", otvoriFormu);
         return;
     }
     $("a-karta").innerHTML = kartaAnkete(anketa, `<span class="pill">${anketa.aktivna ? "VIDLJIVA" : "SAKRIVENA"}</span>`);
@@ -206,6 +207,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!anketa && next) location.href = next; else prikaziAnketu();
     });
     $("a-izmeni").addEventListener("click", otvoriFormu);
+    $("btn-obrisi").addEventListener("click", obrisiNalog);
     $("a-sakrij").addEventListener("click", promeniVidljivost);
     $("a-obrisi").addEventListener("click", obrisiAnketu);
 

@@ -240,10 +240,11 @@ function napraviUserMeni() {
            <a href="nalog.html#anketa">Moja anketa</a>
            <a href="zajednica.html?odeljak=zahtevi">Moji zahtevi <b class="meni-br" id="meni-br"></b></a>
            <a href="admin.html" id="meni-admin" class="meni-admin"${jeModerator() ? "" : " hidden"}>Administracija</a>
-           <button type="button" onclick="odjaviSe()">Odjavi se</button>`
+           <button type="button" class="meni-odjava">Odjavi se</button>`
         : `<a href="profil.html">Prijava</a>
            <a href="profil.html#registracija">Registracija</a>`;
     wrap.appendChild(meni);
+    meni.querySelector(".meni-odjava")?.addEventListener("click", odjaviSe);
 
     krug.addEventListener("click", e => {
         e.preventDefault();
