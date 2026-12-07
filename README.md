@@ -420,7 +420,7 @@ Objava može i ručno: **Actions → Objava frontenda na Loopiu → Run workflow
 
 <div align="center">
 
-Napravljeno na hakatonu, za trkače, sa ❤️ i mnogo kilometara.
+Napravljeno za trkače, sa ❤️ i mnogo kilometara.
 
 **[www.bgmaratonforum.online](https://www.bgmaratonforum.online)**
 
