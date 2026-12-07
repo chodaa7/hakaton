@@ -5,7 +5,7 @@
 **Ne trči sam.** Forum na kome se beogradski trkači upoznaju, nalaze partnera za trening u svom kraju i zajedno se spremaju za jubilarni 40. Beogradski maraton (17–18. april 2027).
 
 [![Sajt](https://img.shields.io/badge/sajt-www.bgmaratonforum.online-d62828?style=for-the-badge)](https://www.bgmaratonforum.online)
-[![API](https://img.shields.io/badge/API-api.bgmaratonforum.online-1d3557?style=for-the-badge)](https://api.bgmaratonforum.online/docs)
+[![API](https://img.shields.io/badge/API-api.bgmaratonforum.online-1d3557?style=for-the-badge)](https://api.bgmaratonforum.online/boards)
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -30,6 +30,7 @@
 - [API](#api)
 - [Model podataka](#model-podataka)
 - [Bezbednost](#bezbednost)
+  - [Bezbednosni izveštaj](#bezbednosni-izveštaj)
 - [Objava i automatsko ažuriranje](#objava-i-automatsko-ažuriranje)
 
 ---
@@ -182,7 +183,7 @@ U `.env` upiši adresu baze. Za lokalni rad bez EmailJS-a stavi `DEV=1`: kod za 
 uvicorn main:app --reload
 ```
 
-Backend radi na **http://localhost:8000**, a interaktivna dokumentacija API-ja je na **http://localhost:8000/docs**.
+Backend radi na **http://localhost:8000**, a uz `DEV=1` interaktivna dokumentacija API-ja je na **http://localhost:8000/docs**.
 
 ### 4. Pokreni frontend
 
@@ -220,7 +221,7 @@ Sve se podešavaju u `back/.env` lokalno, odnosno u **Environment** na Renderu.
 
 ## API
 
-Kompletna interaktivna dokumentacija (Swagger) dostupna je na **[api.bgmaratonforum.online/docs](https://api.bgmaratonforum.online/docs)**.
+Kompletna interaktivna dokumentacija (Swagger) dostupna je lokalno na **http://localhost:8000/docs** (uz `DEV=1`). Na produkciji je isključena, da ne bi otkrivala spisak ruta.
 
 Rute označene sa 🔒 traže zaglavlje `Authorization: Bearer <token>`.
 
@@ -347,19 +348,40 @@ Brisanje naloga kaskadno briše njegove sesije, anketu, teme i komentare (`ON DE
 
 | Mera | Kako |
 |---|---|
-| **Lozinke** | PBKDF2-SHA256, 200 000 iteracija, nasumična so po korisniku |
+| **Lozinke** | PBKDF2-SHA256, 600 000 iteracija (preporuka OWASP-a), nasumična so po korisniku. Stari heševi se automatski prepisuju pri prijavi |
 | **Dvostepena prijava** | 6-cifreni kod na email, važi 10 minuta, najviše 5 pokušaja po unosu lozinke („pošalji ponovo“ ne vraća pokušaje), novi kod najranije posle 60 s. Istekli kodovi se brišu |
-| **Tokeni** | 256-bitni nasumični tokeni. U bazi se čuva samo njihov SHA-256 heš |
+| **Tokeni** | 256-bitni nasumični tokeni. U bazi se čuva samo njihov SHA-256 heš. Prijava ističe posle 30 dana |
 | **Poređenje** | `hmac.compare_digest` za lozinke i kodove (otporno na timing napade) |
 | **Rate limit** | Ograničen broj registracija, prijava i potvrda po IP adresi i po nalogu. IP se čita s desna iz `X-Forwarded-For`, pa se ne može lažirati |
 | **Slanje emailova** | Najviše 5 kodova na istu adresu za sat vremena i dnevni limit za ceo sajt — zaštita od zatrpavanja tuđeg sandučeta i trošenja EmailJS kvote |
-| **Veličina zahteva** | Telo zahteva veće od 64 KB se odbija (413) |
+| **Veličina zahteva** | Telo zahteva veće od 64 KB se odbija (413), i kada zahtev nema `Content-Length` |
+| **Provera unosa** | Pravila za ime i lozinku važe i na serveru, ne samo u pregledaču |
+| **Bez odavanja naloga** | Registracija i prijava odgovaraju isto bez obzira na to da li email već ima nalog, i traju jednako dugo |
+| **Zaglavlja** | Content-Security-Policy (bez inline JS-a), zabrana uokviravanja (`X-Frame-Options`), `nosniff`, HSTS |
 | **CORS** | API prihvata zahteve samo sa domena sajta i sa `localhost`-a |
 | **Privatnost kontakta** | Kontakt iz ankete vidi samo trkač čiji je zahtev prihvaćen |
 | **Vlasništvo** | Korisnik se uvek uzima iz tokena, nikad iz tela zahteva. Menjati se mogu samo svoje objave |
 | **Tajne** | `.env` je u `.gitignore`. EmailJS privatni ključ postoji samo na serveru |
 | **Uloge** | Admini se određuju samo listom `ADMIN_EMAILS` na serveru. Moderatore postavlja admin. Uloga se proverava na serveru na svakoj ruti moderacije |
 | **Ban** | Banovan korisnik se odmah odjavljuje sa svih uređaja, ne može da se prijavi, a njegova anketa se ne prikazuje. Moderator ne može da banuje admina ni drugog moderatora |
+
+### Bezbednosni izveštaj
+
+Kod je prošao bezbednosnu proveru (statička analiza, commit `f25dd98`). Ceo izveštaj: **[SECURITY_REPORT.md](SECURITY_REPORT.md)**. Nije nađen nijedan kritičan ni visok problem, a **svi nalazi su rešeni**:
+
+| ID | Ozbiljnost | Nalaz | Kako je rešeno |
+|---|---|---|---|
+| F-1 | Srednja | Jedan klijent može da potroši dnevni limit mejlova za ceo sajt | Registracija ima svoj, manji limit mejlova i najviše 5 pokušaja na sat po IP adresi, pa prijava postojećih korisnika uvek radi |
+| F-2 | Srednja | Veza sa MariaDB bazom bez TLS-a | MariaDB se više ne koristi. Baza je na Render PostgreSQL-u, a backend joj pristupa preko interne mreže Rendera |
+| F-3 | Srednja | Prijava nikad ne ističe | Prijava ističe posle 30 dana. Istekle sesije se brišu |
+| F-4 | Niska | Tuđi nalog može da se zaključa pogrešnim pokušajima | Limit se broji po kombinaciji email + IP adresa, uz visoku gornju granicu po nalogu |
+| F-5 | Niska | Nema limita za teme i komentare | Najviše 5 tema i 30 komentara na sat po korisniku. Lista tema je ograničena |
+| F-6 | Niska | Limit veličine se preskače bez `Content-Length` | Limit sada sprovodi sam FastAPI (`max_body_size`), za svaki zahtev |
+| F-7 | Niska | Registracija i prijava odaju koji emailovi imaju nalog | Isti odgovor u oba slučaja. Prijava proverava lažni heš kada nalog ne postoji, pa traje jednako dugo |
+| F-8 | Niska | Pravila za ime i lozinku samo u pregledaču | Ista pravila proverava i server (Pydantic validatori) |
+| F-9 | Niska | U repozitorijumu su podaci produkcione baze | Skripta za prebacivanje baze pita adresu, bazu i korisnika pri pokretanju. Ništa nije upisano u kod |
+| F-10 | Informativna | Malo iteracija za heširanje lozinki | 600 000 iteracija. Postojeće lozinke se prepisuju pri sledećoj prijavi |
+| F-11 | Informativna | Nema CSP-a ni zaštite od uokviravanja; API dokumentacija je javna | CSP i zaštitna zaglavlja u `.htaccess`, sav JS premešten u fajlove. `/docs` radi samo lokalno |
 
 ---
 
