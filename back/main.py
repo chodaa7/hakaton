@@ -24,6 +24,9 @@ with engine.begin() as conn:
     conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_razlog VARCHAR(300)"))
     # istekli verifikacioni kodovi su bezvredni — počisti ih (ranije su ostajali zauvek)
     conn.execute(text("DELETE FROM kodovi WHERE istice <= now()"))
+    # sesije starije od 30 dana (SESIJA_TRAJE) ne važe — počisti ih
+    conn.execute(text("DELETE FROM sesije WHERE created_at < :g"),
+                 {"g": datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)})
 
 def seed():
     with SessionLocal() as db:
@@ -59,7 +62,8 @@ def postavi_admine():
 
 postavi_admine()
 
-app = FastAPI()
+# /docs i /openapi.json samo lokalno (DEV=1), ne na sajtu
+app = FastAPI(**({} if os.getenv("DEV") == "1" else {"docs_url": None, "redoc_url": None, "openapi_url": None}))
 app.middleware("http")(zastita.ogranici_velicinu)
 
 # CORS: API sme da zove samo naš sajt (+ localhost za razvoj). Lista domena iz .env.
@@ -96,6 +100,7 @@ bearer = HTTPBearer(auto_error=False)
 TRAJNO = datetime(9999, 12, 31)
 BG = ZoneInfo("Europe/Belgrade")
 sad = lambda: datetime.now(timezone.utc).replace(tzinfo=None)   # UTC, kao u bazi
+SESIJA_TRAJE = timedelta(days=30)   # posle toga se mora ponovo prijaviti (lozinka + kod)
 
 def je_banovan(user: models.User) -> bool:
     return user.banovan_do is not None and user.banovan_do > sad()
@@ -112,6 +117,8 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer),
     if cred is None:
         raise HTTPException(401, "Potrebna je prijava")
     sesija = db.get(models.Sesija, token_hash(cred.credentials))
+    if sesija is not None and sesija.created_at < sad() - SESIJA_TRAJE:
+        db.delete(sesija); db.commit(); sesija = None
     if sesija is None:
         raise HTTPException(401, "Sesija je istekla, prijavi se ponovo")
     if je_banovan(sesija.user):
@@ -162,11 +169,14 @@ KOD_PAUZA_S = 60           # novi kod najranije posle 60 s
 # (kad kvota nestane, niko ne može da se prijavi, jer prijava traži kod sa emaila).
 MEJL_PO_ADRESI = 5                                              # kodova na istu adresu za sat vremena
 MEJL_DNEVNO = int(os.getenv("MAX_MEJLOVA_DNEVNO") or 300)       # ukupno za ceo sajt za 24 h
+# Registracije imaju svoj, manji budžet: lažne registracije ne smeju da potroše mejlove za prijavu.
+MEJL_REG_DNEVNO = max(1, MEJL_DNEVNO // 3)
 
 def kod_hash(user_id: int, kod: str) -> str:
     return hashlib.sha256(f"{user_id}:{kod}".encode()).hexdigest()
 
-def posalji_novi_kod(db: Session, user: models.User, *, posle_lozinke: bool) -> schemas.KodPoslat:
+def posalji_novi_kod(db: Session, user: models.User, *, posle_lozinke: bool,
+                     registracija: bool = False) -> schemas.KodPoslat:
     """Šalje novi kod na email korisnika.
 
     Brojač pogrešnih unosa vraća se na 0 SAMO posle tačne lozinke (prijava, registracija).
@@ -181,7 +191,8 @@ def posalji_novi_kod(db: Session, user: models.User, *, posle_lozinke: bool) -> 
     # pa pauza iznad tada ne važi.
     zastita.ogranici(f"mejl:{user.email.lower()}", MEJL_PO_ADRESI, 3600,
                      "Na ovu adresu je poslato previše kodova. Pokušaj ponovo kasnije")
-    zastita.ogranici("mejl:svi", MEJL_DNEVNO, 86400,
+    zastita.ogranici("mejl:reg" if registracija else "mejl:svi",
+                     MEJL_REG_DNEVNO if registracija else MEJL_DNEVNO, 86400,
                      "Server je danas poslao previše emailova. Pokušaj ponovo sutra")
     kod = f"{secrets.randbelow(1_000_000):06d}"
     rec = db.get(K, user.id)
@@ -204,7 +215,7 @@ def po_emailu(db: Session, email: str) -> models.User | None:
 @app.post("/auth/registracija", response_model=schemas.KodPoslat)
 def register(data: schemas.UserCreate, request: Request, db: Session = Depends(get_db)):
     """Pravi nepotvrđen nalog i šalje kod. Token se dobija tek na /auth/potvrdi."""
-    zastita.ogranici(f"reg:{zastita.ip(request)}", 20, 3600, "Previše registracija sa ove adrese")
+    zastita.ogranici(f"reg:{zastita.ip(request)}", 5, 3600, "Previše registracija sa ove adrese")
     U = models.User
     # Nepotvrđen nalog ne zauzima email (neko je možda upisao tuđi), a korisničko ime samo 30 min.
     db.query(U).filter(U.verifikovan.is_(False), or_(
@@ -218,14 +229,16 @@ def register(data: schemas.UserCreate, request: Request, db: Session = Depends(g
     user = U(username=data.username, ime=data.ime.strip(), email=data.email,
              password_hash=hash_password(data.password), verifikovan=False)
     db.add(user); db.flush()
-    return posalji_novi_kod(db, user, posle_lozinke=True)
+    return posalji_novi_kod(db, user, posle_lozinke=True, registracija=True)
 
 @app.post("/auth/prijava", response_model=schemas.KodPoslat)
 def login(data: schemas.Login, request: Request, db: Session = Depends(get_db)):
     """Proverava lozinku i šalje kod na email. Token se dobija tek na /auth/potvrdi."""
     email = data.email.strip().lower()
     zastita.ogranici(f"prijava-ip:{zastita.ip(request)}", 60, 600)
-    zastita.ogranici(f"prijava:{email}", 8, 600, "Previše pokušaja prijave za ovaj nalog")
+    # Strogi limit je po nalogu I adresi, da tuđi pokušaji ne zaključaju vlasnika; po nalogu samo visok plafon.
+    zastita.ogranici(f"prijava:{email}:{zastita.ip(request)}", 8, 600, "Previše pokušaja prijave za ovaj nalog")
+    zastita.ogranici(f"prijava:{email}", 50, 600, "Previše pokušaja prijave za ovaj nalog")
     user = po_emailu(db, email)
     if not user or not check_password(data.password, user.password_hash):
         raise HTTPException(401, "Pogrešan email ili lozinka")
@@ -237,7 +250,8 @@ def login(data: schemas.Login, request: Request, db: Session = Depends(get_db)):
 def confirm(data: schemas.Potvrda, request: Request, db: Session = Depends(get_db)):
     email = data.email.strip().lower()
     zastita.ogranici(f"potvrdi-ip:{zastita.ip(request)}", 60, 600)
-    zastita.ogranici(f"potvrdi:{email}", 10, 600, "Previše pokušaja za ovaj nalog")
+    zastita.ogranici(f"potvrdi:{email}:{zastita.ip(request)}", 10, 600, "Previše pokušaja za ovaj nalog")
+    zastita.ogranici(f"potvrdi:{email}", 50, 600, "Previše pokušaja za ovaj nalog")
     user = po_emailu(db, email)
     K = models.Kod
     if user:   # istekao kod se briše — ne sme da ostane u bazi kao „dokaz“ da je lozinka bila tačna
@@ -301,12 +315,13 @@ def list_boards(db: Session = Depends(get_db)):
 @app.get("/boards/{board_id}/posts", response_model=list[schemas.PostOut])
 def list_posts(board_id: int, db: Session = Depends(get_db)):
     return (db.query(models.Post).filter(models.Post.board_id == board_id)
-            .order_by(models.Post.created_at.desc()).all())
+            .order_by(models.Post.created_at.desc()).limit(200).all())   # shortcut: bez stranica; dodati ih ako tema bude preko 200
 
 @app.post("/posts", response_model=schemas.PostOut)
 def create_post(data: schemas.PostCreate, user: models.User = Depends(current_user),
                 db: Session = Depends(get_db)):
     check_board(db, data.board_id, "general")
+    zastita.ogranici(f"tema:{user.id}", 5, 3600, "Možeš da otvoriš najviše 5 tema na sat")
     post = models.Post(**data.model_dump(), user_id=user.id)
     db.add(post); db.commit(); db.refresh(post)
     return post
@@ -336,6 +351,7 @@ def delete_post(id: int, user: models.User = Depends(current_user), db: Session 
 def add_comment(id: int, data: schemas.CommentCreate, user: models.User = Depends(current_user),
                 db: Session = Depends(get_db)):
     get_or_404(db, models.Post, id)
+    zastita.ogranici(f"komentar:{user.id}", 30, 3600, "Možeš da napišeš najviše 30 komentara na sat")
     comment = models.Comment(post_id=id, body=data.body, user_id=user.id)
     db.add(comment); db.commit(); db.refresh(comment)
     return comment

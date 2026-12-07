@@ -13,9 +13,24 @@ class Out(BaseModel):
 # ---------- korisnici i prijava ----------
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9._-]+$")
-    ime: str = Field(min_length=2, max_length=100)
+    ime: str = Field(min_length=2, max_length=50)
     email: str = Field(max_length=100, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(min_length=8, max_length=200)
+
+    # ista pravila kao u browseru (validacija.js); ime ide u mejl, pa sme samo slova, razmak, ' i -
+    @field_validator("ime")
+    @classmethod
+    def samo_slova(cls, v: str) -> str:
+        if not re.fullmatch(r"[^\W\d_](?:[^\W\d_]|[ '-])*", v.strip()):
+            raise ValueError("Ime sme da sadrži samo slova, razmak i crticu")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def slovo_i_broj(cls, v: str) -> str:
+        if not (re.search(r"[^\W\d_]", v) and re.search(r"\d", v)):
+            raise ValueError("Lozinka mora da sadrži bar jedno slovo i jedan broj")
+        return v
 
     @field_validator("email")
     @classmethod
