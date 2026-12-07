@@ -1,10 +1,10 @@
 > **Status (7. 12. 2026): svi nalazi su rešeni.** Šta je urađeno za svaki nalaz piše u [README.md → Bezbednosni izveštaj](README.md#bezbednosni-izveštaj).
 
-# Security review: chodaa7/hakaton @ main
+# Security review: artemErmolin28/hzs9-domaci-principi @ main
 
 | | |
 |---|---|
-| **Project** | `chodaa7/hakaton` (github.com) |
+| **Project** | `artemErmolin28/hzs9-domaci-principi` (github.com) |
 | **Version** | `main` |
 | **Commit** | `f25dd98b65005575ca74d80d76a85c680aa3a0df` |
 | **Reviewed** | 2026-12-07 |
