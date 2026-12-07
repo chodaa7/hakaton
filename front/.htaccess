@@ -37,6 +37,11 @@ DirectoryIndex index.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # 0) Glavna adresa je www: bgmaratonforum.online/bilo-sta → www.bgmaratonforum.online/bilo-sta
+  #    (putanja i ?upit ostaju, pa stari linkovi vode na pravu stranicu, a ne na početnu).
+  RewriteCond %{HTTP_HOST} ^bgmaratonforum\.online$ [NC]
+  RewriteRule ^(.*)$ https://www.bgmaratonforum.online/$1 [R=301,L]
+
   # 1) Browser je tražio staru .html adresu → pošalji ga na lepu (upit ?... ostaje).
   #    Pun https:// jer Loopia proxy Apache-u javlja http, pa bi relativna adresa vodila na http.
   #    THE_REQUEST gleda samo pravi zahtev browsera, pa nema petlje sa pravilima ispod.

@@ -4,7 +4,7 @@
 
 **Ne trči sam.** Forum na kome se beogradski trkači upoznaju, nalaze partnera za trening u svom kraju i zajedno se spremaju za jubilarni 40. Beogradski maraton (17–18. april 2027).
 
-[![Sajt](https://img.shields.io/badge/sajt-bgmaratonforum.online-d62828?style=for-the-badge)](https://bgmaratonforum.online)
+[![Sajt](https://img.shields.io/badge/sajt-www.bgmaratonforum.online-d62828?style=for-the-badge)](https://www.bgmaratonforum.online)
 [![API](https://img.shields.io/badge/API-api.bgmaratonforum.online-1d3557?style=for-the-badge)](https://api.bgmaratonforum.online/docs)
 
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
@@ -71,7 +71,7 @@ flowchart LR
     U([👤 Korisnik]) -->|HTTPS| F
 
     subgraph Loopia
-        F["<b>Frontend</b><br/>bgmaratonforum.online<br/>HTML · CSS · JS"]
+        F["<b>Frontend</b><br/>www.bgmaratonforum.online<br/>HTML · CSS · JS"]
     end
 
     subgraph Render
@@ -370,7 +370,7 @@ Svaki `git push` na granu **`main`** sam objavljuje novu verziju, bez ikakvog ru
 ```mermaid
 flowchart LR
     G[git push na main] --> A{Šta je promenjeno?}
-    A -->|front/| GA[GitHub Actions] -->|FTPS| L[Loopia<br/>bgmaratonforum.online]
+    A -->|front/| GA[GitHub Actions] -->|FTPS| L[Loopia<br/>www.bgmaratonforum.online]
     A -->|back/ ili render.yaml| R[Render] -->|build + restart| API[api.bgmaratonforum.online]
 ```
 
@@ -400,6 +400,6 @@ Objava može i ručno: **Actions → Objava frontenda na Loopiu → Run workflow
 
 Napravljeno na hakatonu, za trkače, sa ❤️ i mnogo kilometara.
 
-**[bgmaratonforum.online](https://bgmaratonforum.online)**
+**[www.bgmaratonforum.online](https://www.bgmaratonforum.online)**
 
 </div>

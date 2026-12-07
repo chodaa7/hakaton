@@ -129,7 +129,7 @@ def greska_ban(user: models.User) -> HTTPException:
     do = "trajno" if user.banovan_do >= TRAJNO else \
         "do " + user.banovan_do.replace(tzinfo=timezone.utc).astimezone(BG).strftime("%d.%m.%Y. u %H:%M")
     return HTTPException(403, {"kod": "banovan",
-                               "poruka": f"Nalog je blokiran {do}. Razlog: {user.ban_razlog or 'kršenje pravila foruma'}. Pravila: bgmaratonforum.online/pravila"})
+                               "poruka": f"Nalog je blokiran {do}. Razlog: {user.ban_razlog or 'kršenje pravila foruma'}. Pravila: www.bgmaratonforum.online/pravila"})
 
 def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer),
                  db: Session = Depends(get_db)) -> models.User:
