@@ -38,6 +38,8 @@ jobs:
         if: env.IMA_TAJNE == 'true'
         run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" front/*.html
 
+      # Redosled: prvo CSS/JS/slike, pa HTML, pa .htaccess. Tako nova stranica nikad ne traži
+      # skriptu koje još nema, a nova pravila zaštite (CSP) ne stižu pre stranica koje ih poštuju.
       - name: Slanje front/ na Loopiu
         if: env.IMA_TAJNE == 'true'
         env:
@@ -53,5 +55,7 @@ jobs:
             set ftp:ssl-protect-data $FTP_SSL;
             set net:max-retries 3;
             set net:timeout 30;
-            mirror --reverse --verbose --parallel=1 ./front/ $FTP_DIR;
+            mirror --reverse --verbose --parallel=1 --exclude-glob *.html --exclude-glob .htaccess ./front/ $FTP_DIR;
+            mirror --reverse --verbose --parallel=1 --exclude-glob .htaccess ./front/ $FTP_DIR;
+            put -O $FTP_DIR ./front/.htaccess;
             bye"

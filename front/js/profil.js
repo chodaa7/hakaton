@@ -33,14 +33,16 @@ const proveriRegistraciju = validacija(f1, [
 ]);
 const proveriKod = validacija(f2, [["#v-kod", [Pravila.kod]]]);
 
-function prikaziUnosKoda(email) {
+function prikaziUnosKoda(email, registracija = false) {
   cekaEmail = email;
   tabs.classList.add("hide");
   f0.classList.add("hide");
   f1.classList.add("hide");
   f2.classList.remove("hide");
   document.getElementById("v-info").innerHTML =
-    `6-cifreni kod je poslat na <b>${esc(email)}</b>. Važi 10 minuta — proveri Inbox ili Spam.`;
+    `6-cifreni kod je poslat na <b>${esc(email)}</b>. Važi 10 minuta — proveri Inbox ili Spam.` +
+    // server ne odaje da email već ima nalog (tada kod ne ide), pa napomena stoji uvek posle registracije
+    (registracija ? `<br><br>Ako kod ne stigne, a već imaš nalog sa ovim emailom, <a href="profil.html">prijavi se</a>.` : "");
   document.getElementById("v-kod").focus();
 }
 
@@ -58,7 +60,7 @@ async function saljiKod(e, reg) {
           email: val("r-mail"), password: document.getElementById("r-pass").value } })
       : await api("/auth/prijava", { metod: "POST", telo: {
           email: val("l-mail"), password: document.getElementById("l-pass").value } });
-    prikaziUnosKoda(r.email);
+    prikaziUnosKoda(r.email, reg === 1);
   } catch (err) {
     alert(err.message);
   } finally {

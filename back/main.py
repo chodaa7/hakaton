@@ -6,6 +6,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy import and_, func, or_, text
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import DataError
+from fastapi.responses import JSONResponse
 from database import Base, engine, get_db, SessionLocal
 import models, schemas, posta, zastita
 
@@ -69,6 +71,11 @@ app = FastAPI(max_body_size=zastita.MAX_VELICINA_ZAHTEVA,   # broji stvarne bajt
 # CORS: API sme da zove samo naš sajt (+ localhost za razvoj). Lista domena iz .env.
 CORS_ORIGINS = [o.strip() for o in os.getenv(
     "CORS_ORIGINS", "https://bgmaratonforum.online,https://www.bgmaratonforum.online").split(",") if o.strip()]
+# Vrednost koju baza ne prima (npr. ID veći od najvećeg celog broja) je greška u zahtevu, ne na serveru.
+@app.exception_handler(DataError)
+def neispravan_podatak(request: Request, e: DataError):
+    return JSONResponse({"detail": "Neispravan podatak u zahtevu"}, status_code=400)
+
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS,
                    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
                    allow_methods=["GET", "POST", "PUT", "DELETE"],
